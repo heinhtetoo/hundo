@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -211,6 +211,55 @@ describe('DiscoverPage', () => {
       renderDiscover();
 
       expect(await screen.findByText('Celeste')).toBeInTheDocument();
+    },
+  );
+
+  it('marks the genres query as error when genres returns 502', async () => {
+    stubDiscoverFetch({ genres: ERROR_502 });
+    const queryClient = renderDiscover();
+
+    await waitFor(() => {
+      expect(queryClient.getQueryState(['genres'])?.status).toBe('error');
+    });
+  });
+
+  it(
+    'marks the platforms query as error when platforms returns 502',
+    async () => {
+      stubDiscoverFetch({ platforms: ERROR_502 });
+      const queryClient = renderDiscover();
+
+      await waitFor(() => {
+        expect(queryClient.getQueryState(['platforms'])?.status).toBe('error');
+      });
+    },
+  );
+
+  it('renders the All genre pill when genres returns 502', async () => {
+    stubDiscoverFetch({ genres: ERROR_502 });
+    const queryClient = renderDiscover();
+
+    await waitFor(() => {
+      expect(queryClient.getQueryState(['genres'])?.status).not.toBe('pending');
+    });
+    expect(screen.getByRole('button', { name: 'All' })).toBeInTheDocument();
+  });
+
+  it(
+    'renders only the All platforms option when platforms returns 502',
+    async () => {
+      stubDiscoverFetch({ platforms: ERROR_502 });
+      const queryClient = renderDiscover();
+
+      await waitFor(() => {
+        expect(queryClient.getQueryState(['platforms'])?.status).not.toBe(
+          'pending',
+        );
+      });
+      const select = screen.getByDisplayValue('All platforms');
+      const options = within(select).getAllByRole('option');
+      expect(options).toHaveLength(1);
+      expect(options[0]).toHaveTextContent('All platforms');
     },
   );
 });

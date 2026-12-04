@@ -16,6 +16,7 @@ function useGenres() {
     queryKey: ['genres'],
     queryFn: async () => {
       const res = await apiFetch('/api/v1/games/genres');
+      if (!res.ok) throw new Error('Failed to load genres');
       return res.json();
     },
     staleTime: 24 * 60 * 60 * 1000,
@@ -27,6 +28,7 @@ function usePlatforms() {
     queryKey: ['platforms'],
     queryFn: async () => {
       const res = await apiFetch('/api/v1/games/platforms');
+      if (!res.ok) throw new Error('Failed to load platforms');
       return res.json();
     },
     staleTime: 24 * 60 * 60 * 1000,
