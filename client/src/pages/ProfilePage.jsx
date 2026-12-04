@@ -57,7 +57,7 @@ function Count({ value, label, color }) {
   );
 }
 
-export default function ProfilePage() {
+export function ProfilePage() {
   const { user } = useAuth();
   const [libFilter, setLibFilter] = useState('all');
 

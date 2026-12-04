@@ -50,7 +50,7 @@ function useBrowse({ genre, platform, year, sort, order }) {
   });
 }
 
-export default function DiscoverPage() {
+export function DiscoverPage() {
   const [genre, setGenre] = useState('');
   const [platform, setPlatform] = useState('');
   const [year, setYear] = useState('');

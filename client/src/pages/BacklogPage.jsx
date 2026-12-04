@@ -83,7 +83,7 @@ function AddGhost() {
   );
 }
 
-export default function BacklogPage() {
+export function BacklogPage() {
   const [activeStatus, setActiveStatus] = useState(null);
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('created_at');
