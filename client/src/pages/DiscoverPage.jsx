@@ -42,6 +42,7 @@ function useBrowse({ genre, platform, year, sort, order }) {
       if (platform) params.set('platform', platform);
       if (year) params.set('year', year);
       const res = await apiFetch(`/api/v1/games/browse?${params}`);
+      if (!res.ok) throw new Error('Failed to load games');
       return res.json();
     },
     initialPageParam: 1,
@@ -61,6 +62,7 @@ export function DiscoverPage() {
   const { data: platformsData } = usePlatforms();
   const {
     data: browseData,
+    isError: isBrowseError,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -185,6 +187,10 @@ export function DiscoverPage() {
 
       {isLoading ? (
         <p className="text-content-muted">Loading…</p>
+      ) : isBrowseError && !browseData?.pages.length ? (
+        <p className="text-content-muted">
+          The game catalogue is unavailable right now.
+        </p>
       ) : games.length === 0 ? (
         <p className="text-content-muted">No games found for these filters.</p>
       ) : (
