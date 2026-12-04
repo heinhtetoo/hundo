@@ -131,15 +131,30 @@ router.get('/browse', async (req, res, next) => {
   }
 });
 
+async function getCachedList(slug, title, fetchList) {
+  const cached = await getCachedRow(slug);
+  if (cached && !isStale(cached)) {
+    return cached.payload;
+  }
+
+  let items;
+  try {
+    items = await fetchList();
+  } catch (err) {
+    if (!cached) {
+      throw err;
+    }
+    console.error(`RAWG refresh failed for ${slug}; serving stale cache`, err);
+    return cached.payload;
+  }
+
+  await upsertRow(slug, title, items);
+  return items;
+}
+
 router.get('/genres', async (req, res, next) => {
   try {
-    const cached = await getCachedRow('__genres__');
-    if (cached && !isStale(cached)) {
-      return res.json({ genres: cached.payload });
-    }
-    const genres = await getGenres();
-    await upsertRow('__genres__', 'Genres', genres);
-    refreshRow.catch?.(() => {});
+    const genres = await getCachedList('__genres__', 'Genres', getGenres);
     res.json({ genres });
   } catch (err) {
     next(err);
@@ -148,12 +163,7 @@ router.get('/genres', async (req, res, next) => {
 
 router.get('/platforms', async (req, res, next) => {
   try {
-    const cached = await getCachedRow('__platforms__');
-    if (cached && !isStale(cached)) {
-      return res.json({ platforms: cached.payload });
-    }
-    const platforms = await getPlatforms();
-    await upsertRow('__platforms__', 'Platforms', platforms);
+    const platforms = await getCachedList('__platforms__', 'Platforms', getPlatforms);
     res.json({ platforms });
   } catch (err) {
     next(err);
