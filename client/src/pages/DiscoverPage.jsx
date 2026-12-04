@@ -16,6 +16,7 @@ function useGenres() {
     queryKey: ['genres'],
     queryFn: async () => {
       const res = await apiFetch('/api/v1/games/genres');
+      if (!res.ok) throw new Error('Failed to load genres');
       return res.json();
     },
     staleTime: 24 * 60 * 60 * 1000,
@@ -27,6 +28,7 @@ function usePlatforms() {
     queryKey: ['platforms'],
     queryFn: async () => {
       const res = await apiFetch('/api/v1/games/platforms');
+      if (!res.ok) throw new Error('Failed to load platforms');
       return res.json();
     },
     staleTime: 24 * 60 * 60 * 1000,
@@ -42,6 +44,7 @@ function useBrowse({ genre, platform, year, sort, order }) {
       if (platform) params.set('platform', platform);
       if (year) params.set('year', year);
       const res = await apiFetch(`/api/v1/games/browse?${params}`);
+      if (!res.ok) throw new Error('Failed to load games');
       return res.json();
     },
     initialPageParam: 1,
@@ -50,7 +53,7 @@ function useBrowse({ genre, platform, year, sort, order }) {
   });
 }
 
-export default function DiscoverPage() {
+export function DiscoverPage() {
   const [genre, setGenre] = useState('');
   const [platform, setPlatform] = useState('');
   const [year, setYear] = useState('');
@@ -61,6 +64,7 @@ export default function DiscoverPage() {
   const { data: platformsData } = usePlatforms();
   const {
     data: browseData,
+    isError: isBrowseError,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -185,6 +189,10 @@ export default function DiscoverPage() {
 
       {isLoading ? (
         <p className="text-content-muted">Loading…</p>
+      ) : isBrowseError && !browseData?.pages.length ? (
+        <p className="text-content-muted">
+          The game catalogue is unavailable right now.
+        </p>
       ) : games.length === 0 ? (
         <p className="text-content-muted">No games found for these filters.</p>
       ) : (
