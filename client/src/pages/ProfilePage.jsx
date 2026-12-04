@@ -9,6 +9,7 @@ function useStats() {
     queryKey: ['stats'],
     queryFn: async () => {
       const res = await apiFetch('/api/v1/stats');
+      if (!res.ok) throw new Error('Failed to load stats');
       return res.json();
     },
   });
@@ -19,6 +20,7 @@ function useBacklog() {
     queryKey: ['backlog', { statuses: [], search: '', sort: 'created_at', order: 'desc' }],
     queryFn: async () => {
       const res = await apiFetch('/api/v1/backlog?sort=created_at&order=desc');
+      if (!res.ok) throw new Error('Failed to load backlog');
       return res.json();
     },
   });
@@ -57,10 +59,17 @@ function Count({ value, label, color }) {
 export function ProfilePage() {
   const { user } = useAuth();
 
-  const { data: statsData, isLoading } = useStats();
-  const { data: backlogData } = useBacklog();
+  const { data: statsData, isLoading, isError: isStatsError } = useStats();
+  const { data: backlogData, isError: isBacklogError } = useBacklog();
 
   if (isLoading) return <p className="px-8 py-6 text-content-muted">Loading…</p>;
+  if (isStatsError || isBacklogError) {
+    return (
+      <p className="px-8 py-6 text-content-muted">
+        Your profile can't be loaded right now.
+      </p>
+    );
+  }
   const stats = statsData?.stats;
   if (!stats) return null;
 

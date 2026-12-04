@@ -14,6 +14,11 @@ function jsonResponse(status, body) {
   };
 }
 
+const ERROR_502 = [
+  502,
+  { error: { message: 'Bad gateway', code: 'UPSTREAM_ERROR' } },
+];
+
 const DEFAULT_STATS = {
   stats: {
     statusCounts: { completed: 1, backlog: 0, playing: 0 },
@@ -24,7 +29,10 @@ const DEFAULT_STATS = {
   },
 };
 
-function stubProfileFetch({ stats = [200, DEFAULT_STATS], backlog }) {
+function stubProfileFetch({
+  stats = [200, DEFAULT_STATS],
+  backlog = [200, { entries: [] }],
+} = {}) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input) => {
@@ -126,6 +134,29 @@ describe('ProfilePage', () => {
 
       expect(screen.getByText('Celeste')).toBeInTheDocument();
       expect(screen.queryByText('Hollow Knight')).not.toBeInTheDocument();
+    },
+  );
+
+  it('shows the error message when stats returns 502', async () => {
+    stubProfileFetch({ stats: ERROR_502 });
+
+    renderProfile();
+
+    expect(
+      await screen.findByText("Your profile can't be loaded right now."),
+    ).toBeInTheDocument();
+  });
+
+  it(
+    'shows the error message when stats returns 200 and backlog returns 502',
+    async () => {
+      stubProfileFetch({ backlog: ERROR_502 });
+
+      renderProfile();
+
+      expect(
+        await screen.findByText("Your profile can't be loaded right now."),
+      ).toBeInTheDocument();
     },
   );
 });
