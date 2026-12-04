@@ -35,6 +35,7 @@ function useBacklog({ activeStatus, search, sort, order }) {
       if (sort) params.set('sort', sort);
       params.set('order', order);
       const res = await apiFetch(`/api/v1/backlog?${params}`);
+      if (!res.ok) throw new Error('Failed to load backlog');
       return res.json();
     },
   });
@@ -45,6 +46,7 @@ function useStats() {
     queryKey: ['stats'],
     queryFn: async () => {
       const res = await apiFetch('/api/v1/stats');
+      if (!res.ok) throw new Error('Failed to load stats');
       return res.json();
     },
   });
@@ -90,7 +92,12 @@ export function BacklogPage() {
   const [order, setOrder] = useState('desc');
   const [view, setView] = useState('grid');
 
-  const { data, isLoading } = useBacklog({ activeStatus, search, sort, order });
+  const { data, isLoading, isError } = useBacklog({
+    activeStatus,
+    search,
+    sort,
+    order,
+  });
   const entries = data?.entries ?? [];
 
   const { data: statsData } = useStats();
@@ -194,6 +201,10 @@ export function BacklogPage() {
         <div className="flex-1 px-4 md:px-8 py-6 flex flex-col gap-6">
           {isLoading ? (
             <p className="text-content-muted">Loading…</p>
+          ) : isError ? (
+            <p className="text-content-muted">
+              Your backlog can't be loaded right now.
+            </p>
           ) : sections.length === 0 ? (
             <p className="text-content-muted">
               No games found. Search for a game in the navbar to add it.
