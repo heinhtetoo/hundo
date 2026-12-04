@@ -1,4 +1,5 @@
 const BASE_URL = () => process.env.RAWG_BASE_URL ?? 'https://api.rawg.io/api';
+const RAWG_TIMEOUT_MS = 8000;
 
 function buildUrl(path, params = {}) {
   const url = new URL(`${BASE_URL()}${path}`);
@@ -27,13 +28,27 @@ function rawgError(message, status) {
   return err;
 }
 
+async function fetchRawg(url, errorMessage, checkResponse) {
+  try {
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(RAWG_TIMEOUT_MS),
+    });
+    checkResponse?.(response);
+    if (!response.ok) {
+      throw rawgError(errorMessage, 502);
+    }
+    return await response.json();
+  } catch (err) {
+    if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
+      throw rawgError('RAWG request timed out', 502);
+    }
+    throw err;
+  }
+}
+
 async function searchGames(query) {
   const url = buildUrl('/games', { search: query, page_size: 20 });
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw rawgError('RAWG search failed', 502);
-  }
-  const data = await response.json();
+  const data = await fetchRawg(url, 'RAWG search failed');
   return (data.results ?? []).map(trimGame);
 }
 
@@ -52,37 +67,27 @@ function detailExtras(game) {
 
 async function getGameById(rawgId) {
   const url = buildUrl(`/games/${rawgId}`);
-  const response = await fetch(url);
-  if (response.status === 404) {
-    throw rawgError('Game not found', 404);
-  }
-  if (!response.ok) {
-    throw rawgError('RAWG request failed', 502);
-  }
-  const game = await response.json();
+  const game = await fetchRawg(url, 'RAWG request failed', response => {
+    if (response.status === 404) {
+      throw rawgError('Game not found', 404);
+    }
+  });
   return { ...trimGame(game), ...detailExtras(game) };
 }
 
 async function getGameScreenshots(rawgId) {
   const url = buildUrl(`/games/${rawgId}/screenshots`);
-  const response = await fetch(url);
-  if (response.status === 404) {
-    throw rawgError('Game not found', 404);
-  }
-  if (!response.ok) {
-    throw rawgError('RAWG request failed', 502);
-  }
-  const data = await response.json();
+  const data = await fetchRawg(url, 'RAWG request failed', response => {
+    if (response.status === 404) {
+      throw rawgError('Game not found', 404);
+    }
+  });
   return (data.results ?? []).map(s => ({ id: s.id, image: s.image }));
 }
 
 async function listGames(params = {}) {
   const url = buildUrl('/games', { page_size: 20, ...params });
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw rawgError('RAWG list failed', 502);
-  }
-  const data = await response.json();
+  const data = await fetchRawg(url, 'RAWG list failed');
   return {
     results: (data.results ?? []).map(trimGame),
     hasNext: !!data.next,
@@ -91,21 +96,13 @@ async function listGames(params = {}) {
 
 async function getGenres() {
   const url = buildUrl('/genres', { page_size: 40 });
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw rawgError('RAWG genres failed', 502);
-  }
-  const data = await response.json();
+  const data = await fetchRawg(url, 'RAWG genres failed');
   return (data.results ?? []).map(g => ({ id: g.id, name: g.name, slug: g.slug }));
 }
 
 async function getPlatforms() {
   const url = buildUrl('/platforms', { page_size: 40 });
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw rawgError('RAWG platforms failed', 502);
-  }
-  const data = await response.json();
+  const data = await fetchRawg(url, 'RAWG platforms failed');
   return (data.results ?? []).map(p => ({ id: p.id, name: p.name, slug: p.slug }));
 }
 
