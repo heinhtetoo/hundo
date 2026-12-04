@@ -132,4 +132,85 @@ describe('Games collection cache (/genres and /platforms)', () => {
 
     expect(res.status).toBe(502);
   });
+
+  it('returns 200 when __genres__ row is stale and RAWG returns 500', async () => {
+    await seedRow('__genres__', 'Genres', CACHED_GENRES, 25);
+    mockFetchError(500);
+
+    const res = await agent.get('/api/v1/games/genres');
+
+    expect(res.status).toBe(200);
+  });
+
+  it('returns stale cached payload when __genres__ row is stale and RAWG returns 500', async () => {
+    await seedRow('__genres__', 'Genres', CACHED_GENRES, 25);
+    mockFetchError(500);
+
+    const res = await agent.get('/api/v1/games/genres');
+
+    expect(res.status).toBe(200);
+    expect(res.body.genres).toEqual(CACHED_GENRES);
+  });
+
+  it('returns 200 when __platforms__ row is stale and RAWG returns 500', async () => {
+    await seedRow('__platforms__', 'Platforms', CACHED_PLATFORMS, 25);
+    mockFetchError(500);
+
+    const res = await agent.get('/api/v1/games/platforms');
+
+    expect(res.status).toBe(200);
+  });
+
+  it('returns stale cached payload when __platforms__ row is stale and RAWG returns 500', async () => {
+    await seedRow('__platforms__', 'Platforms', CACHED_PLATFORMS, 25);
+    mockFetchError(500);
+
+    const res = await agent.get('/api/v1/games/platforms');
+
+    expect(res.status).toBe(200);
+    expect(res.body.platforms).toEqual(CACHED_PLATFORMS);
+  });
+
+  it('leaves refreshed_at unchanged when __genres__ row is stale and RAWG returns 500', async () => {
+    const seeded = await seedRow('__genres__', 'Genres', CACHED_GENRES, 25);
+    mockFetchError(500);
+
+    const res = await agent.get('/api/v1/games/genres');
+
+    expect(res.status).toBe(200);
+    const after = await readRow('__genres__');
+    expect(after.refreshed_at.getTime()).toBe(seeded.refreshed_at.getTime());
+  });
+
+  it('leaves stored payload unchanged when __genres__ row is stale and RAWG returns 500', async () => {
+    await seedRow('__genres__', 'Genres', CACHED_GENRES, 25);
+    mockFetchError(500);
+
+    const res = await agent.get('/api/v1/games/genres');
+
+    expect(res.status).toBe(200);
+    const after = await readRow('__genres__');
+    expect(after.payload).toEqual(CACHED_GENRES);
+  });
+
+  it('returns 200 when __genres__ row is stale and fetch rejects with a network TypeError', async () => {
+    await seedRow('__genres__', 'Genres', CACHED_GENRES, 25);
+    fetch.mockRejectedValue(new TypeError('fetch failed'));
+
+    const res = await agent.get('/api/v1/games/genres');
+
+    expect(res.status).toBe(200);
+    expect(res.body.genres).toEqual(CACHED_GENRES);
+  });
+
+  it('logs once via console.error when __genres__ row is stale and RAWG returns 500', async () => {
+    await seedRow('__genres__', 'Genres', CACHED_GENRES, 25);
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockFetchError(500);
+
+    const res = await agent.get('/api/v1/games/genres');
+
+    expect(res.status).toBe(200);
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+  });
 });

@@ -136,7 +136,18 @@ async function getCachedList(slug, title, fetchList) {
   if (cached && !isStale(cached)) {
     return cached.payload;
   }
-  const items = await fetchList();
+
+  let items;
+  try {
+    items = await fetchList();
+  } catch (err) {
+    if (!cached) {
+      throw err;
+    }
+    console.error(`RAWG refresh failed for ${slug}; serving stale cache`, err);
+    return cached.payload;
+  }
+
   await upsertRow(slug, title, items);
   return items;
 }
