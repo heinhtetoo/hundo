@@ -201,7 +201,7 @@ export function BacklogPage() {
         <div className="flex-1 px-4 md:px-8 py-6 flex flex-col gap-6">
           {isLoading ? (
             <p className="text-content-muted">Loading…</p>
-          ) : isError ? (
+          ) : isError && !data ? (
             <p className="text-content-muted">
               Your backlog can't be loaded right now.
             </p>
