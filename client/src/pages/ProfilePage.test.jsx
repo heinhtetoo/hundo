@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -43,10 +43,13 @@ function stubProfileFetch({
         });
       }
       if (url.includes('/api/v1/stats')) {
-        return jsonResponse(stats[0], stats[1]);
+        const [status, body] = typeof stats === 'function' ? stats(url) : stats;
+        return jsonResponse(status, body);
       }
       if (url.includes('/api/v1/backlog')) {
-        return jsonResponse(backlog[0], backlog[1]);
+        const [status, body] =
+          typeof backlog === 'function' ? backlog(url) : backlog;
+        return jsonResponse(status, body);
       }
       throw new Error(`Unexpected fetch: ${url}`);
     }),
@@ -66,6 +69,7 @@ function renderProfile() {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return queryClient;
 }
 
 describe('ProfilePage', () => {
@@ -157,6 +161,73 @@ describe('ProfilePage', () => {
       expect(
         await screen.findByText("Your profile can't be loaded right now."),
       ).toBeInTheDocument();
+    },
+  );
+
+  it(
+    'keeps loaded library entries on screen when a stats refetch returns 502',
+    async () => {
+      let statsResponse = [200, DEFAULT_STATS];
+      stubProfileFetch({
+        stats: () => statsResponse,
+        backlog: [
+          200,
+          {
+            entries: [
+              { id: 1, rawg_id: 10, title: 'Celeste', status: 'completed' },
+            ],
+          },
+        ],
+      });
+      const queryClient = renderProfile();
+
+      expect(await screen.findByText('Celeste')).toBeInTheDocument();
+
+      statsResponse = ERROR_502;
+      await queryClient.invalidateQueries({ queryKey: ['stats'] });
+
+      await waitFor(() => {
+        expect(queryClient.getQueryState(['stats'])?.status).toBe('error');
+      });
+      expect(screen.getByText('Celeste')).toBeInTheDocument();
+      expect(
+        screen.queryByText("Your profile can't be loaded right now."),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it(
+    'keeps loaded library entries on screen when a backlog refetch returns 502',
+    async () => {
+      let backlogResponse = [
+        200,
+        {
+          entries: [
+            { id: 1, rawg_id: 10, title: 'Celeste', status: 'completed' },
+          ],
+        },
+      ];
+      stubProfileFetch({
+        backlog: () => backlogResponse,
+      });
+      const queryClient = renderProfile();
+
+      expect(await screen.findByText('Celeste')).toBeInTheDocument();
+
+      backlogResponse = ERROR_502;
+      await queryClient.invalidateQueries({ queryKey: ['backlog'] });
+
+      await waitFor(() => {
+        const state = queryClient.getQueryState([
+          'backlog',
+          { statuses: [], search: '', sort: 'created_at', order: 'desc' },
+        ]);
+        expect(state?.status).toBe('error');
+      });
+      expect(screen.getByText('Celeste')).toBeInTheDocument();
+      expect(
+        screen.queryByText("Your profile can't be loaded right now."),
+      ).not.toBeInTheDocument();
     },
   );
 });

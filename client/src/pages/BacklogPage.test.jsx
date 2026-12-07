@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BacklogPage } from './BacklogPage.jsx';
@@ -38,10 +39,12 @@ function stubBacklogFetch({
     vi.fn(async (input) => {
       const url = String(input);
       if (url.includes('/api/v1/backlog')) {
-        return jsonResponse(backlog);
+        return jsonResponse(
+          typeof backlog === 'function' ? backlog(url) : backlog,
+        );
       }
       if (url.includes('/api/v1/stats')) {
-        return jsonResponse(stats);
+        return jsonResponse(typeof stats === 'function' ? stats(url) : stats);
       }
       throw new Error(`Unexpected fetch: ${url}`);
     }),
@@ -119,6 +122,71 @@ describe('BacklogPage', () => {
       renderBacklog();
 
       expect(await screen.findByText('Hades')).toBeInTheDocument();
+    },
+  );
+
+  it(
+    'keeps loaded entries on screen when a backlog refetch returns 502',
+    async () => {
+      let backlogResponse = [
+        200,
+        {
+          entries: [{ id: 1, rawg_id: 10, title: 'Hades', status: 'playing' }],
+        },
+      ];
+      stubBacklogFetch({ backlog: () => backlogResponse });
+      const queryClient = renderBacklog();
+
+      expect(await screen.findByText('Hades')).toBeInTheDocument();
+
+      backlogResponse = ERROR_502;
+      await queryClient.invalidateQueries({ queryKey: ['backlog'] });
+
+      await waitFor(() => {
+        const state = queryClient.getQueryState([
+          'backlog',
+          { activeStatus: null, search: '', sort: 'created_at', order: 'desc' },
+        ]);
+        expect(state?.status).toBe('error');
+      });
+      expect(screen.getByText('Hades')).toBeInTheDocument();
+      expect(
+        screen.queryByText("Your backlog can't be loaded right now."),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it(
+    'shows the error message when switching to a status filter whose fetch returns 502',
+    async () => {
+      const user = userEvent.setup();
+      stubBacklogFetch({
+        backlog: (url) => {
+          if (url.includes('status=completed')) return ERROR_502;
+          if (url.includes('status=playing')) {
+            return [
+              200,
+              {
+                entries: [
+                  { id: 1, rawg_id: 10, title: 'Hades', status: 'playing' },
+                ],
+              },
+            ];
+          }
+          return [200, { entries: [] }];
+        },
+      });
+      renderBacklog();
+
+      await user.click(screen.getByRole('button', { name: /^Playing\(/ }));
+      expect(await screen.findByText('Hades')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /^Completed\(/ }));
+
+      expect(
+        await screen.findByText("Your backlog can't be loaded right now."),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Hades')).not.toBeInTheDocument();
     },
   );
 });
