@@ -63,7 +63,7 @@ export function ProfilePage() {
   const { data: backlogData, isError: isBacklogError } = useBacklog();
 
   if (isLoading) return <p className="px-8 py-6 text-content-muted">Loading…</p>;
-  if (isStatsError || isBacklogError) {
+  if ((isStatsError && !statsData) || (isBacklogError && !backlogData)) {
     return (
       <p className="px-8 py-6 text-content-muted">
         Your profile can't be loaded right now.
