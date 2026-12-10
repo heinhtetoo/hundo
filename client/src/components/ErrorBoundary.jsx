@@ -5,10 +5,10 @@ import Button from './ui/Button.jsx';
 const LOG_LABEL = 'ErrorBoundary caught a render error';
 
 export class ErrorBoundary extends Component {
-  state = { error: null };
+  state = { hasError: false, error: null };
 
   static getDerivedStateFromError(error) {
-    return { error };
+    return { hasError: true, error };
   }
 
   componentDidCatch(error, errorInfo) {
@@ -17,17 +17,17 @@ export class ErrorBoundary extends Component {
 
   componentDidUpdate(previousProps) {
     const resetKeyChanged = previousProps.resetKey !== this.props.resetKey;
-    if (this.state.error && resetKeyChanged) {
+    if (this.state.hasError && resetKeyChanged) {
       this.clearError();
     }
   }
 
   clearError = () => {
-    this.setState({ error: null });
+    this.setState({ hasError: false, error: null });
   };
 
   render() {
-    if (!this.state.error) {
+    if (!this.state.hasError) {
       return this.props.children;
     }
 

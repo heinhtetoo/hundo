@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErrorBoundary } from './ErrorBoundary.jsx';
@@ -93,5 +94,55 @@ describe('ErrorBoundary', () => {
 
     expect(screen.getByText('Something went wrong')).toBeInTheDocument();
     expect(screen.queryByText('Healthy page')).not.toBeInTheDocument();
+  });
+
+  it('renders the fallback when a child throws 0', () => {
+    render(renderBoundary({ resetKey: '/a', children: <Bomb error={0} /> }));
+
+    expect(screen.getByText('Something went wrong')).toBeInTheDocument();
+  });
+
+  it('renders the fallback when a child throws an empty string', () => {
+    render(renderBoundary({ resetKey: '/a', children: <Bomb error={''} /> }));
+
+    expect(screen.getByText('Something went wrong')).toBeInTheDocument();
+  });
+
+  it('clears the fallback on a new resetKey after a child throws 0', () => {
+    const { rerender } = render(
+      renderBoundary({ resetKey: '/a', children: <Bomb error={0} /> }),
+    );
+
+    rerender(renderBoundary({ resetKey: '/b', children: <Healthy /> }));
+
+    expect(screen.getByText('Healthy page')).toBeInTheDocument();
+    expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument();
+  });
+
+  it(
+    'clears the fallback on clicking Back to backlog after a child throws 0',
+    async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(
+        renderBoundary({ resetKey: '/a', children: <Bomb error={0} /> }),
+      );
+
+      rerender(renderBoundary({ resetKey: '/a', children: <Healthy /> }));
+      await user.click(screen.getByRole('link', { name: 'Back to backlog' }));
+
+      expect(screen.getByText('Healthy page')).toBeInTheDocument();
+      expect(
+        screen.queryByText('Something went wrong'),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it('logs the boundary label with 0 itself when a child throws 0', () => {
+    render(renderBoundary({ resetKey: '/a', children: <Bomb error={0} /> }));
+
+    const labelledCall = consoleErrorSpy.mock.calls.find(
+      ([label, error]) => label === BOUNDARY_LABEL && error === 0,
+    );
+    expect(labelledCall).toBeDefined();
   });
 });
