@@ -38,7 +38,12 @@ describe('ErrorBoundary', () => {
     render(
       renderBoundary({
         resetKey: '/a',
-        children: <Bomb error={new Error('boom')} />,
+        children: (
+          <>
+            <Healthy />
+            <Bomb error={new Error('boom')} />
+          </>
+        ),
       }),
     );
 
@@ -46,6 +51,7 @@ describe('ErrorBoundary', () => {
     expect(
       screen.getByRole('link', { name: 'Back to backlog' }),
     ).toHaveAttribute('href', '/backlog');
+    expect(screen.queryByText('Healthy page')).not.toBeInTheDocument();
   });
 
   it('renders the child and no fallback when nothing throws', () => {
