@@ -122,6 +122,7 @@ explicitly scopes a migration.
 | 10  | ESM                                  | **Server is CommonJS**                                                                                                                                | Convert as part of the server TS migration, not before — one ticket, one disruption                         |
 | 11  | Shared ESLint + Prettier config      | **Neither tool is installed.** No `.eslintrc*`, no `eslint.config.*`, no `.prettierrc`. `code-style.md` states the 300-line rule; nothing enforces it | Migrate — see §8. Until then **no mechanical gate exists in this repo** and the Judge carries the full load |
 | 12  | Node pinned via `engines` + `.nvmrc` | Pinned only by `server/Dockerfile` (`node:20-alpine`); client build inherits whatever Vercel picks                                                    | Migrate — one-line fix, bundle into the pnpm ticket                                                         |
+| 13  | function components + hooks only, no class components | one class component, `client/src/components/ErrorBoundary.jsx`, because React 18 has no hook form of an error boundary               | **Keep** — error boundaries only; every other component stays a function component; revisit if React gains a hook form or a ticket adopts a library for it |
 
 Everything in `STACK.md` **not** listed above applies to Hundo in full — including
 the entire anti-preferences list, the suppression-comment ban, the
