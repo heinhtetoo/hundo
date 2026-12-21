@@ -16,5 +16,10 @@ module.exports = defineConfig({
       JWT_REFRESH_EXPIRES_IN: '7d',
       NODE_ENV: 'test',
     },
+    coverage: {
+      provider: 'v8',
+      include: ['src/**'],
+      exclude: ['src/test/**', 'src/index.js'],
+    },
   },
 });
