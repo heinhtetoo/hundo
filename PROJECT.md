@@ -157,6 +157,7 @@ npm test                      # root → server suite, then client suite
 npm --prefix server run test              # vitest run
 npm --prefix server run test:watch
 npm --prefix server run test -- <path>    # single file
+npm --prefix server run test:coverage     # vitest run --coverage (v8, no thresholds)
 npm --prefix client run test              # vitest run
 npm --prefix client run test:watch
 npm --prefix client run test:coverage     # vitest run --coverage (v8, no thresholds)
@@ -264,7 +265,7 @@ assertion-free tests are Judge-bounceable.
 
 | Area      | Threshold | Active from                    | Measured by                                                           | Enforced by    |
 | --------- | --------- | ------------------------------ | --------------------------------------------------------------------- | -------------- |
-| `server/` | **70%**   | ticket #1                      | _no command yet_ — see below                                          | Judge, by hand |
+| `server/` | **70%**   | ticket #1                      | `npm --prefix server run test:coverage`                               | Judge, by hand |
 | `client/` | **50%**   | the ticket _after_ the harness | `npm --prefix client run test:coverage`                               | Judge, by hand |
 
 **Measurement is manual until §8 item 3.** Vitest's thresholds are whole-project,
@@ -353,8 +354,9 @@ Repo inspected 2026-08-14; all seven original questions resolved and folded into
       rather than riding on vitest.config.js's fallback (#4). The separate migrate
       step is gone, and the service container no longer pre-creates `hundo_test`, so
       CI exercises the create-and-migrate path on every run (#15).
-- [ ] Add a `server` `test:coverage` script — the 70% gate has been unmeasurable
-      since it was written. Filed as hundo#7.
+- [x] Add a `server` `test:coverage` script — the 70% gate has been unmeasurable
+      since it was written. Done in hundo#7:
+      `npm --prefix server run test:coverage`.
 - [x] Decide whether `client` gets its own `vitest.config` or shares the root
       one when the RTL harness lands (harness ticket's plan gate) — decided:
       `client/vitest.config.js`, its own config. There is no root Vitest config
