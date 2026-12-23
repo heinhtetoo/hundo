@@ -75,6 +75,20 @@ Two consequences agents and the orchestrator must know:
   Tailscale Funnel (`/hundo/` → `http://127.0.0.1:3000`). `BASE_PATH=/hundo/api`
   makes Express strip the tunnel prefix. The container publishes on
   `127.0.0.1:3000` only — the box is shared with five other stacks.
+  **Visitor address for the auth rate limit.** Vercel's `/api` route in
+  `client/vercel.json` sets an `x-origin-secret` header from `ORIGIN_SECRET`.
+  Express trusts exactly one proxy hop (`trust proxy` = `1`), so `req.ip` is
+  the `X-Forwarded-For` value Tailscale Funnel writes, which a caller cannot
+  forge. The auth limiter keys on Vercel's `x-real-ip` only when
+  `x-origin-secret` matches `ORIGIN_SECRET` (constant-time) and `x-real-ip` is
+  a valid IP address. Otherwise, including when `ORIGIN_SECRET` is unset or
+  empty, it keys on `req.ip`. `ORIGIN_SECRET` lives in Vercel project settings
+  and in `/etc/hundo/.env`. The one-hop trust and the `x-origin-secret` /
+  `x-real-ip` header names are tied to Vercel and Tailscale Funnel and are
+  fixed in application code (`server/src/app.js`,
+  `server/src/middleware/authRateLimiter.js`): any host move must revisit
+  them, because with no proxy in front a client could set `X-Forwarded-For`
+  and pick its own `req.ip`.
 - **Postgres** runs in a container on the same box on the named Docker volume
   `hundo_postgres_data` under `/var/lib/docker/volumes/` — **not** block storage.
   The app connects as `hundo_app`, which owns the `hundo` database but is **not**
