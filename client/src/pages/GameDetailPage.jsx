@@ -29,6 +29,7 @@ import {
   useScreenshots,
 } from '../hooks/useGame.js';
 import { useMediaQuery } from '../hooks/useMediaQuery.js';
+import { usePageTitle } from '../hooks/usePageTitle.js';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges.js';
 import { backlogAddress } from '../lib/backlogAddress.js';
 import { toFormValues } from '../lib/entrySchema.js';
@@ -183,6 +184,7 @@ function GameContent({ rawgId }) {
   const gameQuery = useGame(rawgId);
   const entriesQuery = useAllEntries();
   const { data: screenshots = [] } = useScreenshots(rawgId);
+  usePageTitle(gameQuery.data?.game?.name);
   const game = gameQuery.data?.game;
 
   if (gameQuery.isError && !game) {

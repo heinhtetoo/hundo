@@ -10,6 +10,7 @@ import { NotLoaded } from '../components/ui/NotLoaded.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStats } from '../hooks/useBacklog.js';
 import { useAllEntries } from '../hooks/useGame.js';
+import { usePageTitle } from '../hooks/usePageTitle.js';
 import { describeProgress, formatHours } from '../lib/gameFacts.js';
 
 const GENRES_SHOWN = 4;
@@ -116,6 +117,7 @@ function Details({ stats, entries }) {
 }
 
 export function ProfilePage() {
+  usePageTitle('Profile');
   const { user } = useAuth();
   const statsQuery = useStats();
   const entries = useAllEntries();

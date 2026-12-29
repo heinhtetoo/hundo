@@ -11,6 +11,7 @@ const BIG_COLLECTION = 120;
 
 // Smaller marks keep a big collection to about a screen.
 const REGULAR = {
+  size: 30,
   mark: '[&>svg]:size-[21px] md:[&>svg]:size-[30px]',
   link: 'h-11 w-[30px] md:w-[39px]',
   list: '-ml-[4.5px]',
@@ -18,6 +19,7 @@ const REGULAR = {
   row: 'items-center',
 };
 const SMALL = {
+  size: 18,
   mark: '[&>svg]:size-3.5 md:[&>svg]:size-[18px]',
   link: 'size-6 md:size-[26px]',
   list: '-ml-1 py-[9px]',
@@ -77,7 +79,7 @@ function LinkedMarks({ status, games, look, onPoint }) {
             onMouseLeave={() => onPoint(null)}
             className={`flex items-center justify-center rounded-lg !-outline-offset-2 ${look.link} ${look.mark}`}
           >
-            <StatusMark status={status} />
+            <StatusMark status={status} size={look.size} />
           </Link>
         </li>
       ))}
@@ -90,7 +92,7 @@ function PlainMarks({ status, games, look }) {
     <span aria-hidden className={`flex flex-wrap ${look.gap}`}>
       {games.map((game) => (
         <span key={game.id} className={look.mark}>
-          <StatusMark status={status} />
+          <StatusMark status={status} size={look.size} />
         </span>
       ))}
     </span>

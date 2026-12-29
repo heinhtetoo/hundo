@@ -2,18 +2,24 @@ import { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiFetch } from '../lib/api.js';
+import { rememberSignedIn, wasSignedIn } from '../lib/sessionHint.js';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [wasSignedInBefore] = useState(wasSignedIn);
   const queryClient = useQueryClient();
   const userRef = useRef(null);
 
   useEffect(() => {
     userRef.current = user;
   }, [user]);
+
+  useEffect(() => {
+    if (!isLoading) rememberSignedIn(user !== null);
+  }, [user, isLoading]);
 
   useEffect(() => {
     apiFetch('/api/v1/auth/me')
@@ -109,6 +115,7 @@ export function AuthProvider({ children }) {
         user,
         isLoading,
         isAuthenticated: !!user,
+        isProbablySignedIn: !!user || (isLoading && wasSignedInBefore),
         login,
         register,
         logout,

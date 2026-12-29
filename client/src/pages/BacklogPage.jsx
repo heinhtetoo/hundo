@@ -20,6 +20,7 @@ import { BacklogToolbar } from '../components/backlog/BacklogToolbar.jsx';
 import { NowPlaying } from '../components/backlog/NowPlaying.jsx';
 import { EVERYTHING, useBacklog, useStats } from '../hooks/useBacklog.js';
 import { useBacklogFilters } from '../hooks/useBacklogFilters.js';
+import { usePageTitle } from '../hooks/usePageTitle.js';
 import { rememberBacklogSearch } from '../lib/backlogAddress.js';
 
 function Results({ query, filters, summary, onShowAll }) {
@@ -56,6 +57,7 @@ function Results({ query, filters, summary, onShowAll }) {
 }
 
 export function BacklogPage() {
+  usePageTitle('Backlog');
   const { filters, ...actions } = useBacklogFilters();
   const everything = useBacklog(EVERYTHING);
   const query = useBacklog(filters);

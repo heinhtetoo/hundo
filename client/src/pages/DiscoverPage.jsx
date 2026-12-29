@@ -18,6 +18,7 @@ import {
 } from '../hooks/useCatalogue.js';
 import { useDiscoverFilters } from '../hooks/useDiscoverFilters.js';
 import { useAllEntries } from '../hooks/useGame.js';
+import { usePageTitle } from '../hooks/usePageTitle.js';
 import { withdrawUndo } from '../hooks/useQuickAdd.jsx';
 
 // Your games by their catalogue id, or null while that isn't known.
@@ -107,6 +108,7 @@ export function DiscoverPage() {
   const platforms = usePlatforms();
   const browse = useBrowse(discover.filters);
   const owned = useOwnedGames();
+  usePageTitle(discover.list?.title ?? 'Discover');
 
   useEffect(() => withdrawUndo, []);
 
