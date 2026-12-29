@@ -1,11 +1,12 @@
 const VARIANTS = {
   primary:
     'bg-brand text-brand-ink hover:bg-brand-hover hover:-translate-y-0.5 ' +
-    'hover:shadow-[0_10px_28px_oklch(76%_0.19_55_/_0.38)]',
-  secondary: 'bg-accent text-white hover:bg-accent-hover hover:-translate-y-px',
+    'hover:shadow-[0_10px_28px_rgb(var(--accent)_/_0.38)]',
+  secondary: 'bg-surface-input text-content hover:bg-edge hover:-translate-y-px',
   outline:
-    'bg-transparent text-content border border-edge-strong ' +
-    'hover:border-content-faint',
+    'bg-transparent text-content border border-control ' +
+    'hover:border-content-muted',
+  danger: 'bg-status-dropped text-brand-ink hover:opacity-90',
   ghost: 'bg-transparent text-content-muted hover:text-content',
 };
 

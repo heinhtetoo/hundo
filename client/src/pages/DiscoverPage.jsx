@@ -1,220 +1,160 @@
-import { useState } from 'react';
-import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
-import GameCard from '../components/GameCard.jsx';
+import { useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { Charts } from '../components/discover/Charts.jsx';
+import { DiscoverGrid } from '../components/discover/DiscoverCard.jsx';
+import {
+  GamesNotLoaded,
+  GridSkeleton,
+  NothingFits,
+} from '../components/discover/DiscoverStates.jsx';
+import { Sentence } from '../components/discover/Sentence.jsx';
 import Button from '../components/ui/Button.jsx';
-import { apiFetch } from '../lib/api.js';
+import { Icon } from '../components/ui/Icon.jsx';
+import {
+  useBrowse,
+  useCharts,
+  useGenres,
+  usePlatforms,
+} from '../hooks/useCatalogue.js';
+import { useDiscoverFilters } from '../hooks/useDiscoverFilters.js';
+import { useAllEntries } from '../hooks/useGame.js';
+import { usePageTitle } from '../hooks/usePageTitle.js';
+import { withdrawUndo } from '../hooks/useQuickAdd.jsx';
 
-const SORT_OPTIONS = [
-  { value: 'rating', label: 'Rating' },
-  { value: 'released', label: 'Release date' },
-  { value: 'name', label: 'Name' },
-  { value: 'added', label: 'Popularity' },
-];
-
-function useGenres() {
-  return useQuery({
-    queryKey: ['genres'],
-    queryFn: async () => {
-      const res = await apiFetch('/api/v1/games/genres');
-      if (!res.ok) throw new Error('Failed to load genres');
-      return res.json();
-    },
-    staleTime: 24 * 60 * 60 * 1000,
-  });
+// Your games by their catalogue id, or null while that isn't known.
+function useOwnedGames() {
+  const { data: entries } = useAllEntries();
+  return useMemo(
+    () =>
+      entries ? new Map(entries.map((entry) => [entry.rawg_id, entry])) : null,
+    [entries],
+  );
 }
 
-function usePlatforms() {
-  return useQuery({
-    queryKey: ['platforms'],
-    queryFn: async () => {
-      const res = await apiFetch('/api/v1/games/platforms');
-      if (!res.ok) throw new Error('Failed to load platforms');
-      return res.json();
-    },
-    staleTime: 24 * 60 * 60 * 1000,
-  });
+function MoreGames({ browse }) {
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError } = browse;
+  if (!hasNextPage) return null;
+  return (
+    <div className="flex flex-col items-center gap-3 pt-9">
+      {isFetchNextPageError && !isFetchingNextPage && (
+        <p role="alert">The next games didn’t load.</p>
+      )}
+      <Button
+        variant="outline"
+        className="h-[46px]"
+        onClick={() => browse.fetchNextPage()}
+        disabled={isFetchingNextPage}
+      >
+        {isFetchingNextPage && 'Loading…'}
+        {!isFetchingNextPage &&
+          (isFetchNextPageError ? 'Try again' : 'Load more')}
+      </Button>
+    </div>
+  );
 }
 
-function useBrowse({ genre, platform, year, sort, order }) {
-  return useInfiniteQuery({
-    queryKey: ['browse', { genre, platform, year, sort, order }],
-    queryFn: async ({ pageParam = 1 }) => {
-      const params = new URLSearchParams({ sort, order, page: pageParam });
-      if (genre) params.set('genre', genre);
-      if (platform) params.set('platform', platform);
-      if (year) params.set('year', year);
-      const res = await apiFetch(`/api/v1/games/browse?${params}`);
-      if (!res.ok) throw new Error('Failed to load games');
-      return res.json();
-    },
-    initialPageParam: 1,
-    getNextPageParam: (lastPage, pages) =>
-      lastPage.hasNext ? pages.length + 1 : undefined,
-  });
+function Results({ browse, owned, filters, onClear }) {
+  const games = browse.data?.pages.flatMap((page) => page.results) ?? [];
+  const isOutdated = browse.isPlaceholderData;
+  if (browse.isLoading || (isOutdated && games.length === 0)) {
+    return <GridSkeleton />;
+  }
+  if (browse.isError && !browse.data) {
+    return (
+      <GamesNotLoaded
+        error={browse.error}
+        onRetry={browse.refetch}
+        isRetrying={browse.isFetching}
+      />
+    );
+  }
+  if (games.length === 0) {
+    return <NothingFits filters={filters} onClear={onClear} />;
+  }
+  return (
+    <div aria-busy={isOutdated}>
+      <DiscoverGrid
+        games={games}
+        owned={owned}
+        className={`transition-opacity ${isOutdated ? 'opacity-50' : ''}`}
+      />
+      {!isOutdated && <MoreGames browse={browse} />}
+    </div>
+  );
+}
+
+function WholeChart({ list, query, owned, backTo }) {
+  const games = query.data?.find(({ slug }) => slug === list.slug)?.games ?? [];
+  return (
+    <div className="page pb-10">
+      <Link
+        to={backTo}
+        className="mb-1 mt-2.5 inline-flex h-11 items-center gap-2 font-medium text-content-muted hover:text-content md:mt-4"
+      >
+        <Icon name="left" size={17} />
+        Discover
+      </Link>
+      <h1 className="text-[31px] leading-tight md:text-[44px]">{list.title}</h1>
+      <p className="mb-6 mt-1.5 text-content-muted md:mb-8">{list.about}</p>
+      {query.isLoading && <GridSkeleton />}
+      {query.isError && !query.data && (
+        <GamesNotLoaded
+          error={query.error}
+          onRetry={query.refetch}
+          isRetrying={query.isFetching}
+        />
+      )}
+      <DiscoverGrid games={games} owned={owned} ranked />
+    </div>
+  );
 }
 
 export function DiscoverPage() {
-  const [genre, setGenre] = useState('');
-  const [platform, setPlatform] = useState('');
-  const [year, setYear] = useState('');
-  const [sort, setSort] = useState('rating');
-  const [order, setOrder] = useState('desc');
+  const discover = useDiscoverFilters();
+  const charts = useCharts();
+  const genres = useGenres();
+  const platforms = usePlatforms();
+  const browse = useBrowse(discover.filters);
+  const owned = useOwnedGames();
+  usePageTitle(discover.list?.title ?? 'Discover');
 
-  const { data: genresData } = useGenres();
-  const { data: platformsData } = usePlatforms();
-  const {
-    data: browseData,
-    isError: isBrowseError,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    isLoading,
-  } = useBrowse({ genre, platform, year, sort, order });
+  useEffect(() => withdrawUndo, []);
 
-  const games = browseData?.pages.flatMap((p) => p.results) ?? [];
-  const genres = genresData?.genres ?? [];
-
-  const currentYear = new Date().getFullYear();
-  const yearOptions = Array.from({ length: 30 }, (_, i) => currentYear - i);
-
-  const selectCls =
-    'bg-surface-card text-content-muted rounded-[7px] border border-edge ' +
-    'px-3 py-1.5 text-[13px] outline-none cursor-pointer';
-
-  function pillCls(active) {
-    return [
-      'shrink-0 px-4 py-1.5 rounded-full text-xs transition-colors',
-      active
-        ? 'bg-brand text-brand-ink font-semibold'
-        : 'border border-edge text-content-muted font-medium hover:border-edge-strong hover:text-content',
-    ].join(' ');
+  if (discover.list) {
+    return (
+      <WholeChart
+        list={discover.list}
+        query={charts}
+        owned={owned}
+        backTo={discover.addressWith(null)}
+      />
+    );
   }
-
-  function clearFilters() {
-    setGenre('');
-    setPlatform('');
-    setYear('');
-    setSort('rating');
-    setOrder('desc');
-  }
-
-  const hasFilters = genre || platform || year || sort !== 'rating' || order !== 'desc';
 
   return (
-    <div className="px-4 md:px-8 lg:px-20 py-6">
-      <div className="flex items-baseline gap-3 mb-4">
-        <h1 className="text-[30px] font-bold tracking-[-0.03em]">Discover</h1>
-        <span className="text-sm text-content-faint">
-          {games.length > 0
-            ? `${games.length}${hasNextPage ? '+' : ''} games`
-            : 'Find your next game'}
-        </span>
-      </div>
-
-      <div className="flex gap-[7px] overflow-x-auto scrollbar-none pb-0.5 mb-3">
-        <button onClick={() => setGenre('')} className={pillCls(!genre)}>
-          All
-        </button>
-        {genres.map((g) => (
-          <button
-            key={g.id}
-            onClick={() => setGenre(g.slug)}
-            className={pillCls(genre === g.slug)}
-          >
-            {g.name}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex items-center justify-between gap-3 pb-3.5 mb-6 border-b border-edge-subtle">
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={platform}
-            onChange={(e) => setPlatform(e.target.value)}
-            className={selectCls}
-          >
-            <option value="">All platforms</option>
-            {(platformsData?.platforms ?? []).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-          <select
-            value={year}
-            onChange={(e) => setYear(e.target.value)}
-            className={selectCls}
-          >
-            <option value="">All years</option>
-            {yearOptions.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-            className={selectCls}
-          >
-            {SORT_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-          <button
-            onClick={() => setOrder((o) => (o === 'asc' ? 'desc' : 'asc'))}
-            className={`${selectCls} hover:text-content`}
-            title={order === 'asc' ? 'Ascending' : 'Descending'}
-          >
-            {order === 'asc' ? '↑' : '↓'}
-          </button>
-          {games.length > 0 && (
-            <span className="pl-1 text-[13px] text-content-faint">
-              {games.length}
-              {hasNextPage ? '+' : ''} results
-            </span>
-          )}
-        </div>
-        {hasFilters && (
-          <button
-            onClick={clearFilters}
-            className="shrink-0 text-[13px] text-content-faint hover:text-content-muted"
-          >
-            Clear filters
-          </button>
-        )}
-      </div>
-
-      {isLoading ? (
-        <p className="text-content-muted">Loading…</p>
-      ) : isBrowseError && !browseData?.pages.length ? (
-        <p className="text-content-muted">
-          The game catalogue is unavailable right now.
-        </p>
-      ) : games.length === 0 ? (
-        <p className="text-content-muted">No games found for these filters.</p>
-      ) : (
-        <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 mb-6">
-            {games.map((game) => (
-              <GameCard key={game.id} game={game} />
-            ))}
-          </div>
-          {hasNextPage && (
-            <div className="flex justify-center">
-              <Button
-                variant="outline"
-                onClick={() => fetchNextPage()}
-                disabled={isFetchingNextPage}
-              >
-                {isFetchingNextPage ? 'Loading…' : 'Load more'}
-              </Button>
-            </div>
-          )}
-        </>
-      )}
+    <div className="page pb-10 pt-[18px] lg:pt-[34px]">
+      <h1 className="sr-only">Discover</h1>
+      <Charts
+        query={charts}
+        active={discover.chart.slug}
+        onChange={discover.setChart}
+        addressWith={discover.addressWith}
+        owned={owned}
+      />
+      <Sentence
+        filters={discover.filters}
+        hasFilters={discover.hasFilters}
+        genres={genres}
+        platforms={platforms}
+        setFilter={discover.setFilter}
+        onClear={discover.clearFilters}
+      />
+      <Results
+        browse={browse}
+        owned={owned}
+        filters={discover.filters}
+        onClear={discover.clearFilters}
+      />
     </div>
   );
 }

@@ -1,12 +1,15 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import RatingBar from './RatingBar.jsx';
+import RatingBar, { RatingDots } from './RatingBar.jsx';
 
 describe('RatingBar', () => {
-  it('renders ten static segments and no buttons without an onChange prop', () => {
-    render(<RatingBar value={5} label="Rating" />);
+  it('shows a rating that cannot be changed without any buttons', () => {
+    render(<RatingDots value={5} />);
 
+    expect(
+      screen.getByRole('img', { name: 'Rated 5 out of 10' }),
+    ).toBeInTheDocument();
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
@@ -24,13 +27,13 @@ describe('RatingBar', () => {
     render(<RatingBar value={7} onChange={vi.fn()} label="Rating" />);
 
     expect(screen.getByText('7')).toBeInTheDocument();
-    expect(screen.getByText('/ 10')).toBeInTheDocument();
+    expect(screen.getByText('/10')).toBeInTheDocument();
   });
 
-  it('shows an em dash in the header when no value is set', () => {
+  it('says so in the header when nothing is rated', () => {
     render(<RatingBar value="" onChange={vi.fn()} label="Rating" />);
 
-    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.getByText('Not rated')).toBeInTheDocument();
   });
 
   it('renders no Clear control when nothing is rated yet', () => {

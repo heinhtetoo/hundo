@@ -1,173 +1,130 @@
-import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import Field from './ui/Field.jsx';
-import Input from './ui/Input.jsx';
+import { useState } from 'react';
+import { NOT_A_NUMBER } from '../lib/entrySchema.js';
+import { FieldError } from './game/FieldError.jsx';
+import { HoursField } from './game/HoursField.jsx';
+import { NotesField } from './game/NotesField.jsx';
+import { StatusPicker } from './game/StatusPicker.jsx';
 import Button from './ui/Button.jsx';
 import RatingBar from './ui/RatingBar.jsx';
 
-const STATUSES = ['backlog', 'playing', 'completed', 'dropped', 'wishlist'];
+function RemoveQuestion({ name, isRemoving, onRemove, onKeep }) {
+  return (
+    <div role="group" aria-label="Remove" className="rounded-[9px] bg-surface-input p-4">
+      <p>
+        Remove {name} from your backlog? Your rating, hours and notes go with
+        it.
+      </p>
+      <div className="mt-3 flex gap-2.5">
+        <Button variant="danger" onClick={onRemove} disabled={isRemoving}>
+          Remove
+        </Button>
+        <Button variant="outline" onClick={onKeep} autoFocus>
+          Keep it
+        </Button>
+      </div>
+    </div>
+  );
+}
 
-const entrySchema = z.object({
-  status: z.enum(STATUSES),
-  rating: z.preprocess(
-    (v) => (v === '' ? null : Number(v)),
-    z.number().int().min(1).max(10).nullable(),
-  ),
-  hoursPlayed: z.preprocess(
-    (v) => (v === '' ? null : Number(v)),
-    z.number().min(0).nullable(),
-  ),
-  notes: z.string().max(2000),
-});
-
-export default function BacklogEntryForm({ entry, avgPlaytime, onSave, onRemove }) {
+export default function BacklogEntryForm({
+  form,
+  entry,
+  gameName = 'this game',
+  avgPlaytime,
+  onSave,
+  onRemove,
+  isRemoving = false,
+  note,
+  variant = 'compact',
+}) {
   const [confirming, setConfirming] = useState(false);
-  const {
-    register,
-    handleSubmit,
-    reset,
-    watch,
-    setValue,
-    formState: { errors, isSubmitting },
-  } = useForm({
-    resolver: zodResolver(entrySchema),
-    defaultValues: {
-      status: entry?.status ?? 'backlog',
-      rating: entry?.rating ?? '',
-      hoursPlayed: entry?.hours_played ?? '',
-      notes: entry?.notes ?? '',
-    },
-  });
+  const { register, handleSubmit, watch, setValue, setError, formState } = form;
+  const { errors, isSubmitting } = formState;
+  const isLog = variant === 'log';
 
-  useEffect(() => {
-    if (entry) {
-      reset({
-        status: entry.status,
-        rating: entry.rating ?? '',
-        hoursPlayed: entry.hours_played ?? '',
-        notes: entry.notes ?? '',
-      });
+  function choose(name) {
+    return (value) =>
+      setValue(name, value, { shouldDirty: true, shouldValidate: true });
+  }
+
+  // Browsers report letters in a number field as an empty value, which would
+  // otherwise be saved as "no hours".
+  function handleFormSubmit(event) {
+    if (event.currentTarget.elements.hoursPlayed.validity.badInput) {
+      event.preventDefault();
+      setError('hoursPlayed', { message: NOT_A_NUMBER });
+      return;
     }
-  }, [entry, reset]);
-
-  const status = watch('status');
-
-  const hoursNum = Number(watch('hoursPlayed')) || 0;
-  const hoursDelta =
-    avgPlaytime > 0 && hoursNum > 0
-      ? ` — ${hoursNum >= avgPlaytime ? '+' : ''}${
-          Math.round((hoursNum - avgPlaytime) * 10) / 10
-        }h vs avg`
-      : '';
+    handleSubmit(onSave)(event);
+  }
 
   return (
-    <form onSubmit={handleSubmit(onSave)} className="space-y-5">
-      <Field label="Status">
-        <div className="grid grid-cols-2 gap-1.5">
-          {STATUSES.map((s) => {
-            const selected = status === s;
-            return (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setValue('status', s, { shouldValidate: true })}
-                className={[
-                  'px-2 py-2 rounded-lg text-xs font-medium capitalize border transition-colors',
-                  selected
-                    ? 'border-[oklch(76%_0.19_55_/_0.35)] bg-[oklch(76%_0.19_55_/_0.12)] text-brand'
-                    : 'border-edge bg-surface-input text-content-muted hover:text-content',
-                ].join(' ')}
-              >
-                {s}
-              </button>
-            );
-          })}
-        </div>
-      </Field>
+    <form
+      noValidate
+      onSubmit={handleFormSubmit}
+      className={isLog ? 'space-y-6' : 'space-y-5'}
+    >
+      <div>
+        {!isLog && <p className="mb-2 font-semibold">Status</p>}
+        <StatusPicker
+          value={watch('status')}
+          onChange={choose('status')}
+          inRow={isLog}
+        />
+      </div>
 
-      <RatingBar
-        label="Rating"
-        value={watch('rating')}
-        onChange={(n) => setValue('rating', n, { shouldValidate: true })}
+      <div
+        className={
+          isLog ? 'grid gap-6 md:grid-cols-[352px_1fr] md:gap-8' : 'space-y-5'
+        }
+      >
+        <RatingBar
+          label="Rating"
+          value={watch('rating')}
+          onChange={choose('rating')}
+          large={isLog}
+        />
+        <HoursField
+          field={register('hoursPlayed')}
+          value={watch('hoursPlayed')}
+          average={avgPlaytime}
+          error={errors.hoursPlayed}
+          large={isLog}
+        />
+      </div>
+
+      <NotesField
+        field={register('notes')}
+        value={watch('notes') ?? ''}
+        error={errors.notes}
+        ruled={isLog}
       />
 
-      <Field label="Hours played" error={errors.hoursPlayed?.message}>
-        <div className="relative">
-          <Input
-            {...register('hoursPlayed')}
-            type="number"
-            min="0"
-            step="0.5"
-            placeholder="—"
-            className="pr-12"
-          />
-          <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] font-medium text-content-faint pointer-events-none">
-            hrs
-          </span>
-        </div>
-        {avgPlaytime > 0 && (
-          <p className="mt-1.5 text-[11px] text-content-faint">
-            Avg for this game: {avgPlaytime}h{hoursDelta}
-          </p>
-        )}
-      </Field>
-
-      <Field label="Notes" error={errors.notes?.message}>
-        <textarea
-          {...register('notes')}
-          rows={3}
-          placeholder="Your thoughts…"
-          className="w-full box-border px-4 py-3 rounded-lg bg-surface-input
-                     text-content border border-edge transition-colors resize-none"
-        />
-        <p className="text-xs text-content-subtle text-right mt-1">
-          {(watch('notes') ?? '').length}/2000
-        </p>
-      </Field>
+      <FieldError id="entry-error">{errors.root?.message}</FieldError>
+      <div role="status" className="[&>*]:mb-0 empty:hidden">
+        {note}
+      </div>
 
       {confirming ? (
-        <div className="flex items-center gap-3 pt-1">
-          <span className="text-sm text-content-muted flex-1">
-            Remove this entry?
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              onRemove();
-              setConfirming(false);
-            }}
-            className="px-4 py-2.5 rounded-lg text-sm text-white
-                       bg-[oklch(45%_0.18_18)] hover:bg-[oklch(52%_0.18_18)]
-                       transition-colors"
-          >
-            Yes, remove
-          </button>
-          <button
-            type="button"
-            onClick={() => setConfirming(false)}
-            className="px-4 py-2.5 rounded-lg text-sm text-content-muted
-                       bg-surface-input hover:text-content transition-colors"
-          >
-            Cancel
-          </button>
-        </div>
+        <RemoveQuestion
+          name={gameName}
+          isRemoving={isRemoving}
+          onRemove={onRemove}
+          onKeep={() => setConfirming(false)}
+        />
       ) : (
-        <div className="flex gap-3 pt-1">
-          <Button type="submit" disabled={isSubmitting} className="flex-1">
+        <div className="flex gap-2.5">
+          <Button type="submit" disabled={isSubmitting} className="h-[46px] flex-1">
             {entry ? 'Save changes' : 'Add to backlog'}
           </Button>
           {entry && (
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              className="h-[46px]"
               onClick={() => setConfirming(true)}
-              className="px-4 py-2.5 rounded-lg text-sm text-content-muted
-                         bg-surface-input hover:text-white
-                         hover:bg-[oklch(40%_0.16_18)] transition-colors"
             >
               Remove
-            </button>
+            </Button>
           )}
         </div>
       )}

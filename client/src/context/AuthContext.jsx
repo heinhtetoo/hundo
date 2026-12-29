@@ -1,13 +1,30 @@
-import { createContext, useContext, useState, useEffect, useRef } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiFetch } from '../lib/api.js';
+import { postAuth } from '../lib/authApi.js';
+import { clearDraft } from '../lib/entryDraft.js';
+import { rememberSignedIn, wasSignedIn } from '../lib/sessionHint.js';
+
+const STILL_SIGNED_IN =
+  'You’re still signed in. Hundo isn’t answering, so please try again.';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isUnreachable, setIsUnreachable] = useState(false);
+  const [wasSignedInBefore] = useState(wasSignedIn);
+  const [hasSignedOut, setHasSignedOut] = useState(false);
+  const [hasSessionEnded, setHasSessionEnded] = useState(false);
   const queryClient = useQueryClient();
   const userRef = useRef(null);
 
@@ -16,89 +33,81 @@ export function AuthProvider({ children }) {
   }, [user]);
 
   useEffect(() => {
-    apiFetch('/api/v1/auth/me')
-      .then(res => (res.ok ? res.json() : null))
-      .then(data => setUser(data?.user ?? null))
-      .catch(() => setUser(null))
-      .finally(() => setIsLoading(false));
+    if (!isLoading && !isUnreachable) rememberSignedIn(user !== null);
+  }, [user, isLoading, isUnreachable]);
+
+  // Being signed out and not being able to ask are two different answers.
+  const checkSession = useCallback(async () => {
+    try {
+      const res = await apiFetch('/api/v1/auth/me');
+      if (res.status >= 500) throw new Error('The server is unreachable');
+      const data = res.ok ? await res.json() : null;
+      setUser(data?.user ?? null);
+      setIsUnreachable(false);
+    } catch {
+      setIsUnreachable(true);
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
   useEffect(() => {
-    function onExpired() {
-      const hadUser = userRef.current !== null;
+    checkSession();
+  }, [checkSession]);
+
+  useEffect(() => {
+    function handleExpired() {
+      if (userRef.current !== null || wasSignedInBefore) {
+        setHasSessionEnded(true);
+      }
       setUser(null);
       queryClient.clear();
-      if (hadUser) {
-        toast.error('Session expired — please sign in again');
-      }
     }
-    window.addEventListener('auth:expired', onExpired);
-    return () => window.removeEventListener('auth:expired', onExpired);
-  }, [queryClient]);
+    window.addEventListener('auth:expired', handleExpired);
+    return () => window.removeEventListener('auth:expired', handleExpired);
+  }, [queryClient, wasSignedInBefore]);
 
   async function login(email, password) {
-    const res = await apiFetch('/api/v1/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      const err = new Error(data.error?.message ?? 'Login failed');
-      err.code = data.error?.code;
-      throw err;
-    }
+    const data = await postAuth('login', { email, password });
+    setHasSignedOut(false);
+    setHasSessionEnded(false);
     setUser(data.user);
     return data.user;
   }
 
   async function register(email, password) {
-    const res = await apiFetch('/api/v1/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error?.message ?? 'Registration failed');
-    }
+    const data = await postAuth('register', { email, password });
     return data._verifyToken ?? null;
   }
 
   async function resendVerification(email) {
-    const res = await apiFetch('/api/v1/auth/resend-verification', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
-    });
-    const data = await res.json();
+    const data = await postAuth('resend-verification', { email });
     return data._verifyToken ?? null;
   }
 
+  async function verifyEmail(token) {
+    await postAuth('verify-email', { token });
+  }
+
   async function requestPasswordReset(email) {
-    await apiFetch('/api/v1/auth/forgot-password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
-    });
+    await postAuth('forgot-password', { email });
   }
 
   async function resetPassword(token, password) {
-    const res = await apiFetch('/api/v1/auth/reset-password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, password }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      const err = new Error(data.error?.message ?? 'Reset failed');
-      err.code = data.error?.code;
-      throw err;
-    }
+    await postAuth('reset-password', { token, password });
   }
 
   async function logout() {
-    await apiFetch('/api/v1/auth/logout', { method: 'POST' });
+    try {
+      const res = await apiFetch('/api/v1/auth/logout', { method: 'POST' });
+      if (!res.ok) throw new Error('Signing out was refused');
+    } catch {
+      toast.error(STILL_SIGNED_IN);
+      return;
+    }
+    clearDraft();
+    setHasSignedOut(true);
+    setHasSessionEnded(false);
     setUser(null);
     queryClient.clear();
   }
@@ -109,10 +118,16 @@ export function AuthProvider({ children }) {
         user,
         isLoading,
         isAuthenticated: !!user,
+        isProbablySignedIn: !!user || (isLoading && wasSignedInBefore),
+        isUnreachable,
+        hasSignedOut,
+        hasSessionEnded,
+        checkSession,
         login,
         register,
         logout,
         resendVerification,
+        verifyEmail,
         requestPasswordReset,
         resetPassword,
       }}

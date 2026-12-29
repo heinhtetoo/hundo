@@ -1,0 +1,69 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { apiFetch } from '../lib/api.js';
+import { sendEntry, toNewEntry } from '../lib/entries.js';
+import { read } from '../lib/request.js';
+
+const RETRIES = 3;
+
+export function useGame(rawgId) {
+  return useQuery({
+    queryKey: ['game', rawgId],
+    queryFn: () => read(`/api/v1/games/${rawgId}`),
+    retry: (failures, error) => error.status !== 404 && failures < RETRIES,
+  });
+}
+
+export function useScreenshots(rawgId) {
+  return useQuery({
+    queryKey: ['screenshots', rawgId],
+    queryFn: async () => {
+      const res = await apiFetch(`/api/v1/games/${rawgId}/screenshots`);
+      if (!res.ok) return [];
+      const data = await res.json();
+      return data.screenshots ?? [];
+    },
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useAllEntries() {
+  return useQuery({
+    queryKey: ['backlog', 'all'],
+    queryFn: async () => {
+      const res = await apiFetch('/api/v1/backlog');
+      if (!res.ok) throw new Error('Failed to load backlog');
+      const data = await res.json();
+      return data.entries ?? [];
+    },
+  });
+}
+
+// Each mutation finishes only once the backlog has been read again.
+export function useEntryMutations(game, entry) {
+  const queryClient = useQueryClient();
+
+  function finishWith(message) {
+    return () => {
+      toast.success(message);
+      return queryClient.invalidateQueries({ queryKey: ['backlog'] });
+    };
+  }
+
+  const add = useMutation({
+    mutationFn: (values) =>
+      sendEntry('/api/v1/backlog', 'POST', toNewEntry(game, values)),
+    onSuccess: finishWith('Added to backlog'),
+  });
+  const update = useMutation({
+    mutationFn: (values) =>
+      sendEntry(`/api/v1/backlog/${entry.id}`, 'PUT', values),
+    onSuccess: finishWith('Entry saved'),
+  });
+  const remove = useMutation({
+    mutationFn: () => sendEntry(`/api/v1/backlog/${entry.id}`, 'DELETE'),
+    onSuccess: finishWith('Removed from backlog'),
+  });
+
+  return { save: entry ? update : add, remove };
+}

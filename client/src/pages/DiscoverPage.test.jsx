@@ -1,72 +1,18 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import toast from 'react-hot-toast';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppLayout } from '../components/AppLayout.jsx';
 import { AuthProvider } from '../context/AuthContext.jsx';
+import {
+  ERROR_502,
+  makeClient,
+  renderDiscover,
+  stubDiscoverFetch,
+} from '../test/discoverPage.jsx';
 import { DiscoverPage } from './DiscoverPage.jsx';
-
-const ERROR_502 = [
-  502,
-  { error: { message: 'Bad gateway', code: 'UPSTREAM_ERROR' } },
-];
-
-function jsonResponse([status, body]) {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-  };
-}
-
-function makeClient() {
-  return new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-}
-
-function stubDiscoverFetch({
-  browse = [200, { results: [], hasNext: false }],
-  genres = [200, { genres: [{ id: 1, name: 'Action', slug: 'action' }] }],
-  platforms = [200, { platforms: [{ id: 4, name: 'PC' }] }],
-} = {}) {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (input) => {
-      const url = String(input);
-      if (url.includes('/api/v1/auth/me')) {
-        return jsonResponse([
-          200,
-          { user: { id: 1, email: 'player@example.com' } },
-        ]);
-      }
-      if (url.includes('/api/v1/games/genres')) {
-        return jsonResponse(genres);
-      }
-      if (url.includes('/api/v1/games/platforms')) {
-        return jsonResponse(platforms);
-      }
-      if (url.includes('/api/v1/games/browse')) {
-        return jsonResponse(
-          typeof browse === 'function' ? browse(url) : browse,
-        );
-      }
-      throw new Error(`Unexpected fetch: ${url}`);
-    }),
-  );
-}
-
-function renderDiscover(queryClient = makeClient()) {
-  render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/discover']}>
-        <DiscoverPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-  return queryClient;
-}
 
 describe('DiscoverPage', () => {
   beforeEach(() => {
@@ -74,6 +20,7 @@ describe('DiscoverPage', () => {
   });
 
   afterEach(() => {
+    toast.remove();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
@@ -84,7 +31,7 @@ describe('DiscoverPage', () => {
     renderDiscover();
 
     expect(
-      await screen.findByText('The game catalogue is unavailable right now.'),
+      await screen.findByText("The games didn’t load"),
     ).toBeInTheDocument();
   });
 
@@ -94,10 +41,12 @@ describe('DiscoverPage', () => {
     renderDiscover();
 
     await waitFor(() => {
-      expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
+      expect(
+        screen.queryByLabelText('Loading games'),
+      ).not.toBeInTheDocument();
     });
     expect(
-      screen.queryByText('No games found for these filters.'),
+      screen.queryByText(/Nothing fits|No games to show/),
     ).not.toBeInTheDocument();
   });
 
@@ -106,8 +55,8 @@ describe('DiscoverPage', () => {
 
     renderDiscover();
 
-    await screen.findByText('The game catalogue is unavailable right now.');
-    expect(screen.getByDisplayValue('All platforms')).toBeInTheDocument();
+    await screen.findByText("The games didn’t load");
+    expect(screen.getByLabelText('Platform')).toHaveDisplayValue('any platform');
   });
 
   it(
@@ -118,19 +67,19 @@ describe('DiscoverPage', () => {
       stubDiscoverFetch({
         browse: (url) =>
           url.includes(`year=${targetYear}`)
-            ? [200, { results: [{ id: 7, name: 'Hades' }], hasNext: false }]
+            ? [200, { results: [{ id: 7, name: 'Saltglass' }], hasNext: false }]
             : ERROR_502,
       });
 
       renderDiscover();
 
-      await screen.findByText('The game catalogue is unavailable right now.');
+      await screen.findByText("The games didn’t load");
       await user.selectOptions(
-        screen.getByDisplayValue('All years'),
+        screen.getByLabelText('Year'),
         targetYear,
       );
 
-      expect(await screen.findByText('Hades')).toBeInTheDocument();
+      expect(await screen.findByText('Saltglass')).toBeInTheDocument();
     },
   );
 
@@ -155,14 +104,16 @@ describe('DiscoverPage', () => {
 
       await screen.findByRole('button', { name: 'Sign out' });
       await waitFor(() => {
-        expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
+        expect(
+        screen.queryByLabelText('Loading games'),
+      ).not.toBeInTheDocument();
       });
 
       expect(
         screen.queryByText('Something went wrong'),
       ).not.toBeInTheDocument();
       expect(
-        screen.getByText('The game catalogue is unavailable right now.'),
+        screen.getByText("The games didn’t load"),
       ).toBeInTheDocument();
     },
   );
@@ -176,13 +127,13 @@ describe('DiscoverPage', () => {
           ? ERROR_502
           : [
               200,
-              { results: [{ id: 1, name: 'Elden Ring' }], hasNext: true },
+              { results: [{ id: 1, name: 'Emberwake' }], hasNext: true },
             ],
     });
 
     renderDiscover(queryClient);
 
-    expect(await screen.findByText('Elden Ring')).toBeInTheDocument();
+    expect(await screen.findByText('Emberwake')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Load more' }));
     await waitFor(() => {
       const state = queryClient.getQueryState([
@@ -192,9 +143,13 @@ describe('DiscoverPage', () => {
       expect(state?.status).toBe('error');
     });
 
-    expect(screen.getByText('Elden Ring')).toBeInTheDocument();
+    expect(screen.getByText('Emberwake')).toBeInTheDocument();
+    expect(screen.getByText("The next games didn’t load.")).toBeInTheDocument();
     expect(
-      screen.queryByText('The game catalogue is unavailable right now.'),
+      screen.getByRole('button', { name: 'Try again' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("The games didn’t load"),
     ).not.toBeInTheDocument();
   });
 
@@ -204,13 +159,13 @@ describe('DiscoverPage', () => {
       stubDiscoverFetch({
         browse: [
           200,
-          { results: [{ id: 1, name: 'Celeste' }], hasNext: false },
+          { results: [{ id: 1, name: 'Wren' }], hasNext: false },
         ],
       });
 
       renderDiscover();
 
-      expect(await screen.findByText('Celeste')).toBeInTheDocument();
+      expect(await screen.findByText('Wren')).toBeInTheDocument();
     },
   );
 
@@ -235,31 +190,32 @@ describe('DiscoverPage', () => {
     },
   );
 
-  it('renders the All genre pill when genres returns 502', async () => {
+  it('keeps the sentence whole when genres returns 502', async () => {
     stubDiscoverFetch({ genres: ERROR_502 });
-    const queryClient = renderDiscover();
 
-    await waitFor(() => {
-      expect(queryClient.getQueryState(['genres'])?.status).not.toBe('pending');
-    });
-    expect(screen.getByRole('button', { name: 'All' })).toBeInTheDocument();
+    renderDiscover();
+
+    expect(
+      await screen.findByText("The genre choices didn’t load."),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Genre')).not.toBeInTheDocument();
+    expect(screen.getByText(/Show me all games on/)).toBeInTheDocument();
   });
 
-  it(
-    'renders only the All platforms option when platforms returns 502',
-    async () => {
-      stubDiscoverFetch({ platforms: ERROR_502 });
-      const queryClient = renderDiscover();
+  it('loads missing platform choices from the try again button', async () => {
+    const user = userEvent.setup();
+    const server = { platforms: ERROR_502 };
+    stubDiscoverFetch(server);
+    renderDiscover();
+    const note = await screen.findByText("The platform choices didn’t load.");
+    expect(screen.queryByLabelText('Platform')).not.toBeInTheDocument();
 
-      await waitFor(() => {
-        expect(queryClient.getQueryState(['platforms'])?.status).not.toBe(
-          'pending',
-        );
-      });
-      const select = screen.getByDisplayValue('All platforms');
-      const options = within(select).getAllByRole('option');
-      expect(options).toHaveLength(1);
-      expect(options[0]).toHaveTextContent('All platforms');
-    },
-  );
+    stubDiscoverFetch();
+    await user.click(within(note).getByRole('button', { name: 'Try again' }));
+
+    const select = await screen.findByLabelText('Platform');
+    await waitFor(() =>
+      expect(within(select).getAllByRole('option')).toHaveLength(2),
+    );
+  });
 });

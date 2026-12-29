@@ -7,6 +7,10 @@ const AUTH_PATHS = [
   '/api/v1/auth/logout',
 ];
 
+const RENEWED = 'renewed';
+const REFUSED = 'refused';
+const UNREACHABLE = 'unreachable';
+
 let refreshPromise = null;
 
 function isAuthPath(path) {
@@ -19,8 +23,11 @@ function refreshAccessToken() {
       method: 'POST',
       credentials: 'include',
     })
-      .then(res => res.ok)
-      .catch(() => false)
+      .then(res => {
+        if (res.ok) return RENEWED;
+        return res.status >= 500 ? UNREACHABLE : REFUSED;
+      })
+      .catch(() => UNREACHABLE)
       .finally(() => {
         refreshPromise = null;
       });
@@ -36,8 +43,10 @@ export async function apiFetch(path, options = {}) {
     return response;
   }
 
-  const refreshed = await refreshAccessToken();
-  if (!refreshed) {
+  const outcome = await refreshAccessToken();
+  // An outage says nothing about the session, so it mustn't end it.
+  if (outcome === UNREACHABLE) throw new Error('The server is unreachable');
+  if (outcome === REFUSED) {
     window.dispatchEvent(new Event('auth:expired'));
     return response;
   }

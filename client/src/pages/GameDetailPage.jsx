@@ -1,357 +1,283 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import toast from 'react-hot-toast';
-import { apiFetch } from '../lib/api.js';
 import BacklogEntryForm from '../components/BacklogEntryForm.jsx';
-import GameScreenshots from '../components/GameScreenshots.jsx';
-import Card from '../components/ui/Card.jsx';
-import Badge from '../components/ui/Badge.jsx';
-import CompletionRing from '../components/ui/CompletionRing.jsx';
+import {
+  EntryBrief,
+  EntryCard,
+  EntryNotLoaded,
+  EntrySheet,
+  LeaveQuestion,
+} from '../components/game/EntryPanels.jsx';
+import {
+  AboutGame,
+  GameArt,
+  GameFacts,
+  GameTitle,
+} from '../components/game/GameInfo.jsx';
+import {
+  GameMissing,
+  GameNotLoaded,
+  GameSkeleton,
+} from '../components/game/GameStates.jsx';
+import { Screenshots } from '../components/game/Screenshots.jsx';
+import { Icon } from '../components/ui/Icon.jsx';
+import { Note } from '../components/ui/Note.jsx';
+import { useEntryDraft } from '../hooks/useEntryDraft.js';
+import { useEntryForm } from '../hooks/useEntryForm.js';
+import {
+  useAllEntries,
+  useEntryMutations,
+  useGame,
+  useScreenshots,
+} from '../hooks/useGame.js';
+import { useMediaQuery } from '../hooks/useMediaQuery.js';
+import { usePageTitle } from '../hooks/usePageTitle.js';
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges.js';
+import { backlogAddress } from '../lib/backlogAddress.js';
+import { toFormValues } from '../lib/entrySchema.js';
 
-const NOISE =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E\")";
+const NOT_SAVED = 'Your changes weren’t saved. Please try again.';
+const NOT_REMOVED = 'The game wasn’t removed. Please try again.';
 
-const TABS = [
-  { key: 'entry', label: 'Your Entry' },
-  { key: 'overview', label: 'Overview' },
-  { key: 'media', label: 'Media' },
-];
-
-function useGame(rawgId) {
-  return useQuery({
-    queryKey: ['game', rawgId],
-    queryFn: async () => {
-      const res = await apiFetch(`/api/v1/games/${rawgId}`);
-      if (!res.ok) throw new Error('Game not found');
-      return res.json();
-    },
-  });
-}
-
-function useBacklogEntry(rawgId) {
-  return useQuery({
-    queryKey: ['backlog', 'all'],
-    queryFn: async () => {
-      const res = await apiFetch('/api/v1/backlog');
-      const data = await res.json();
-      return data.entries ?? [];
-    },
-    select: (entries) => entries.find((e) => e.rawg_id === Number(rawgId)),
-  });
-}
-
-function DetailCell({ label, children }) {
+// A game you have: your entry leads, like a page in a journal.
+function LogbookLayout({ game, screenshots, entry }) {
   return (
-    <div className="flex flex-col gap-0.5 px-4 py-[13px] bg-surface-card">
-      <span className="text-[10px] font-medium uppercase tracking-wider text-content-subtle">
-        {label}
-      </span>
-      <span className="text-sm text-content">{children}</span>
+    <div className="flex flex-col gap-7 lg:block">
+      <div className="contents lg:grid lg:grid-cols-[1fr_440px] lg:gap-[60px]">
+        <div className="order-1 min-w-0 space-y-5 md:space-y-[26px] lg:order-none">
+          <GameTitle game={game} />
+          {entry}
+        </div>
+        <aside className="contents lg:block lg:space-y-7">
+          <div className="order-2">
+            <GameArt game={game} />
+          </div>
+          <div className="order-4">
+            <GameFacts game={game} />
+          </div>
+        </aside>
+      </div>
+      <div className="contents gap-[60px] lg:mt-12 lg:grid lg:grid-cols-2">
+        <div className="order-3 empty:hidden">
+          <AboutGame description={game.description_raw} />
+        </div>
+        <div className="order-5 empty:hidden">
+          <Screenshots screenshots={screenshots} />
+        </div>
+      </div>
     </div>
   );
 }
 
-export default function GameDetailPage() {
-  const { id: rawgId } = useParams();
-  const queryClient = useQueryClient();
-  const [tab, setTab] = useState('entry');
+// A game you don't have yet: read about it first, with the form alongside.
+function DiscoveryLayout({ game, screenshots, entry }) {
+  return (
+    <div className="flex flex-col gap-7 md:grid md:grid-cols-[1fr_388px] lg:grid-cols-[1fr_440px] lg:gap-[60px]">
+      <div className="contents min-w-0 md:block md:space-y-10">
+        <div className="order-1">
+          <GameTitle game={game} />
+        </div>
+        <div className="order-4 empty:hidden">
+          <AboutGame description={game.description_raw} />
+        </div>
+        <div className="order-6 empty:hidden">
+          <Screenshots screenshots={screenshots} />
+        </div>
+        <div className="order-5">
+          <GameFacts game={game} inColumns />
+        </div>
+      </div>
+      <aside className="contents md:block md:space-y-6">
+        <div className="order-3">
+          <GameArt game={game} />
+        </div>
+        <div className="order-2">{entry}</div>
+      </aside>
+    </div>
+  );
+}
 
-  const { data: gameData, isLoading: gameLoading, error: gameError } =
-    useGame(rawgId);
-  const { data: entry } = useBacklogEntry(rawgId);
+function EntryNote({ isPaused, isRemoving, isRestored }) {
+  if (isPaused) {
+    return (
+      <Note>
+        <b className="font-semibold text-content">You’re offline.</b> Hundo will{' '}
+        {isRemoving ? 'remove' : 'save'} this when you’re back, as long as this
+        page stays open.
+      </Note>
+    );
+  }
+  if (isRestored) {
+    return (
+      <Note>
+        <b className="font-semibold text-content">
+          This is what you were writing when your session ended.
+        </b>{' '}
+        It isn’t saved yet.
+      </Note>
+    );
+  }
+  return null;
+}
 
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ['backlog'] });
+function GameWithEntry({ game, screenshots, entry }) {
+  const isWide = useMediaQuery('(min-width: 768px)');
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const form = useEntryForm(entry);
+  const isRestored = useEntryDraft(form, game.id);
+  const unsaved = useUnsavedChanges(form.formState.isDirty);
+  const { save, remove } = useEntryMutations(game, entry);
 
-  const addMutation = useMutation({
-    mutationFn: async ({ game, formData }) => {
-      const res = await apiFetch('/api/v1/backlog', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          rawgId: game.id,
-          title: game.name,
-          coverImageUrl: game.background_image,
-          genres: game.genres,
-          platforms: game.platforms,
-          releaseYear: game.released
-            ? new Date(game.released).getFullYear()
-            : null,
-          ...formData,
-        }),
+  async function handleSave(values) {
+    try {
+      await save.mutateAsync(values);
+      form.reset(form.getValues());
+      setIsSheetOpen(false);
+    } catch (error) {
+      const isDuplicate = error.code === 'ALREADY_IN_BACKLOG';
+      form.setError('root', {
+        message: isDuplicate
+          ? 'This game is already in your backlog. Reload the page to see it.'
+          : NOT_SAVED,
       });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error?.message ?? 'Failed to add game');
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      invalidate();
-      toast.success('Added to backlog');
-    },
-    onError: (e) => toast.error(e.message),
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: async ({ entryId, formData }) => {
-      const res = await apiFetch(`/api/v1/backlog/${entryId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
-      if (!res.ok) throw new Error('Failed to update entry');
-      return res.json();
-    },
-    onSuccess: () => {
-      invalidate();
-      toast.success('Entry saved');
-    },
-    onError: (e) => toast.error(e.message),
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: async (entryId) => {
-      const res = await apiFetch(`/api/v1/backlog/${entryId}`, {
-        method: 'DELETE',
-      });
-      if (!res.ok) throw new Error('Failed to remove game');
-    },
-    onSuccess: () => {
-      invalidate();
-      toast.success('Removed from backlog');
-    },
-    onError: (e) => toast.error(e.message),
-  });
-
-  async function handleSave(formData) {
-    const game = gameData.game;
-    if (entry) {
-      await updateMutation.mutateAsync({ entryId: entry.id, formData });
-    } else {
-      await addMutation.mutateAsync({ game, formData });
     }
   }
 
-  if (gameLoading)
-    return <p className="px-8 py-6 text-content-muted">Loading…</p>;
-  if (gameError)
-    return <p className="px-8 py-6 text-red-400">Game not found.</p>;
+  function handleRemove() {
+    form.reset(toFormValues(entry));
+    remove.mutate(undefined, {
+      onError: () => form.setError('root', { message: NOT_REMOVED }),
+    });
+  }
 
-  const game = gameData.game;
-  const developers = game.developers ?? [];
-  const publishers = game.publishers ?? [];
-  const completed = entry?.status === 'completed';
-  const year = game.released ? game.released.slice(0, 4) : null;
+  function closeSheet() {
+    const close = () => {
+      form.reset(toFormValues(entry));
+      setIsSheetOpen(false);
+    };
+    if (form.formState.isDirty) unsaved.ask(close);
+    else close();
+  }
+
+  // On phones the form is in a sheet, so open it when something waits there.
+  useEffect(() => {
+    if (isRestored && !isWide) setIsSheetOpen(true);
+  }, [isRestored, isWide]);
+
+  const isPaused = save.isPaused || remove.isPaused;
+  const title = entry ? 'Your entry' : 'Add to your backlog';
+  const isInSheet = isSheetOpen || !isWide;
+  const fields = (
+    <BacklogEntryForm
+      form={form}
+      entry={entry}
+      gameName={game.name}
+      avgPlaytime={game.playtime}
+      onSave={handleSave}
+      onRemove={handleRemove}
+      isRemoving={remove.isPending}
+      note={
+        <EntryNote
+          isPaused={isPaused}
+          isRemoving={remove.isPaused}
+          isRestored={isRestored}
+        />
+      }
+      variant={entry && !isInSheet ? 'log' : 'compact'}
+    />
+  );
+  const Layout = entry ? LogbookLayout : DiscoveryLayout;
 
   return (
-    <div>
-      <div className="relative h-[260px] md:h-[300px] overflow-hidden">
-        {game.background_image ? (
-          <img
-            src={game.background_image}
-            alt=""
-            className="absolute inset-0 w-full h-full object-cover"
+    <>
+      <Layout
+        game={game}
+        screenshots={screenshots}
+        entry={
+          isInSheet ? (
+            <EntryBrief entry={entry} onOpen={() => setIsSheetOpen(true)} />
+          ) : (
+            <EntryCard title={title} wide={Boolean(entry)}>
+              {fields}
+            </EntryCard>
+          )
+        }
+      />
+      {isSheetOpen && (
+        <EntrySheet title={title} gameName={game.name} onClose={closeSheet}>
+          {fields}
+        </EntrySheet>
+      )}
+      {unsaved.isAsking && (
+        <LeaveQuestion
+          gameName={game.name}
+          onStay={unsaved.stay}
+          onLeave={unsaved.leave}
+        />
+      )}
+    </>
+  );
+}
+
+function GameContent({ rawgId }) {
+  const gameQuery = useGame(rawgId);
+  const entriesQuery = useAllEntries();
+  const { data: screenshots = [] } = useScreenshots(rawgId);
+  usePageTitle(gameQuery.data?.game?.name);
+  const game = gameQuery.data?.game;
+
+  if (gameQuery.isError && !game) {
+    if (gameQuery.error.status === 404) return <GameMissing />;
+    return (
+      <GameNotLoaded
+        error={gameQuery.error}
+        onRetry={gameQuery.refetch}
+        isRetrying={gameQuery.isFetching}
+      />
+    );
+  }
+  const isFirstTry = entriesQuery.isLoading && entriesQuery.failureCount === 0;
+  if (!game || isFirstTry) return <GameSkeleton />;
+
+  if (!entriesQuery.data) {
+    return (
+      <DiscoveryLayout
+        game={game}
+        screenshots={screenshots}
+        entry={
+          <EntryNotLoaded
+            isLoading={entriesQuery.isLoading}
+            isRetrying={entriesQuery.isFetching}
+            onRetry={entriesQuery.refetch}
           />
-        ) : (
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'linear-gradient(135deg, oklch(16% 0.10 18), oklch(14% 0.06 240))',
-            }}
-          />
-        )}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 3px)',
-          }}
-        />
-        <div
-          className="absolute inset-0 opacity-[0.18] pointer-events-none"
-          style={{ backgroundImage: NOISE, backgroundSize: '200px' }}
-        />
-        <div
-          className="absolute inset-y-0 left-0 w-[520px] pointer-events-none"
-          style={{
-            background:
-              'linear-gradient(90deg, oklch(7% 0.022 265 / 0.8) 0%, transparent 100%)',
-          }}
-        />
-        <div
-          className="absolute inset-x-0 bottom-0 h-40 pointer-events-none"
-          style={{
-            background:
-              'linear-gradient(0deg, oklch(7% 0.022 265) 0%, transparent 100%)',
-          }}
-        />
+        }
+      />
+    );
+  }
 
-        <div className="absolute bottom-0 inset-x-0 px-4 md:px-8 lg:px-20 pb-6">
-          <p className="text-[11px] tracking-wide text-content-subtle mb-3">
-            <Link to="/backlog" className="hover:text-content-muted">
-              Backlog
-            </Link>
-            <span className="mx-1.5 opacity-40">›</span>
-            <span className="text-content-muted">{game.name}</span>
-          </p>
-          <div className="flex flex-wrap items-end gap-x-3 gap-y-2 mb-4">
-            <div className="flex items-baseline gap-x-3">
-              <h1 className="text-3xl md:text-[52px] leading-none font-bold tracking-[-0.035em] drop-shadow-lg">
-                {game.name}
-              </h1>
-              {year && (
-                <span className="text-base font-semibold text-content-muted">
-                  ({year})
-                </span>
-              )}
-            </div>
-            {completed && (
-              <Badge variant="completion">
-                <span className="w-1.5 h-1.5 rounded-full bg-brand" />
-                100% COMPLETED
-              </Badge>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {game.genres.map((g) => (
-              <Badge key={g.id}>{g.name}</Badge>
-            ))}
-            {game.platforms.map((p) => (
-              <Badge key={p.id}>{p.name}</Badge>
-            ))}
-            {(game.metacritic != null || game.rating > 0) && (
-              <span className="w-px h-4 bg-white/10 mx-0.5" />
-            )}
-            {game.metacritic != null && (
-              <Badge variant="metacritic" score={game.metacritic}>
-                {game.metacritic} Metacritic
-              </Badge>
-            )}
-            {game.rating > 0 && (
-              <span className="text-sm text-content-muted">
-                <span className="text-brand">★</span> {game.rating.toFixed(1)}
-                <span className="text-content-subtle"> / 5 RAWG</span>
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
+  const entry = entriesQuery.data.find((item) => item.rawg_id === game.id);
+  return (
+    <GameWithEntry
+      key={`${game.id}-${entry?.id ?? 'new'}`}
+      game={game}
+      screenshots={screenshots}
+      entry={entry}
+    />
+  );
+}
 
-      <div className="px-4 md:px-8 lg:px-20 py-6 lg:py-8">
-        <div className="lg:hidden flex border-b border-edge-subtle mb-5">
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
-              className={[
-                'flex-1 py-[11px] text-[12px] border-b-2 -mb-px transition-colors',
-                tab === t.key
-                  ? 'border-brand text-brand font-semibold'
-                  : 'border-transparent text-content-faint font-medium',
-              ].join(' ')}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="lg:grid lg:grid-cols-[1fr_320px] lg:gap-10">
-          <div className="min-w-0 lg:space-y-8">
-            <div className={`space-y-8 ${tab === 'overview' ? '' : 'hidden lg:block'}`}>
-          {game.description_raw && (
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-content-subtle mb-3">
-                About
-              </p>
-              <p className="text-sm leading-relaxed text-content-muted">
-                {game.description_raw}
-              </p>
-            </div>
-          )}
-
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-content-subtle mb-3">
-              Details
-            </p>
-            <div className="grid grid-cols-2 gap-px bg-edge-subtle border border-edge-subtle rounded-[10px] overflow-hidden">
-              {developers.length > 0 && (
-                <DetailCell label="Developer">
-                  {developers.join(', ')}
-                </DetailCell>
-              )}
-              {publishers.length > 0 && (
-                <DetailCell label="Publisher">
-                  {publishers.join(', ')}
-                </DetailCell>
-              )}
-              {game.released && (
-                <DetailCell label="Released">{game.released}</DetailCell>
-              )}
-              {game.esrb_rating && (
-                <DetailCell label="ESRB">{game.esrb_rating}</DetailCell>
-              )}
-              {game.playtime > 0 && (
-                <DetailCell label="Avg Playtime">{game.playtime}h</DetailCell>
-              )}
-              {game.website && (
-                <DetailCell label="Website">
-                  <a
-                    href={game.website}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-accent hover:text-accent-hover break-all"
-                  >
-                    {game.website} ↗
-                  </a>
-                </DetailCell>
-              )}
-            </div>
-          </div>
-            </div>
-
-            <div className={tab === 'media' ? '' : 'hidden lg:block'}>
-              <GameScreenshots rawgId={rawgId} />
-            </div>
-          </div>
-
-          <div className={tab === 'entry' ? '' : 'hidden lg:block'}>
-            <Card className="overflow-hidden lg:sticky lg:top-6">
-            <div
-              className="hidden lg:flex items-center justify-between px-[22px] py-4 border-b border-edge-subtle"
-              style={{
-                background:
-                  'linear-gradient(180deg, oklch(12% 0.024 265) 0%, oklch(10% 0.022 265) 100%)',
-              }}
-            >
-              <span className="text-sm font-bold text-content">
-                {entry ? 'Your Entry' : 'Add to backlog'}
-              </span>
-              {completed && (
-                <CompletionRing
-                  percent={100}
-                  size={38}
-                  thickness={4}
-                  label="100%"
-                  labelSize={9}
-                  innerClassName="bg-surface-card"
-                />
-              )}
-            </div>
-            <div className="p-[22px]">
-              <BacklogEntryForm
-                entry={entry}
-                avgPlaytime={game.playtime}
-                onSave={handleSave}
-                onRemove={() => deleteMutation.mutate(entry.id)}
-              />
-            </div>
-            </Card>
-          </div>
-        </div>
-      </div>
+export function GameDetailPage() {
+  const { id } = useParams();
+  return (
+    <div className="page pb-10">
+      <Link
+        to={backlogAddress()}
+        className="mb-1 mt-2.5 inline-flex h-11 items-center gap-2 font-medium text-content-muted hover:text-content md:mb-1.5 md:mt-4"
+      >
+        <Icon name="left" size={17} />
+        Backlog
+      </Link>
+      <GameContent rawgId={id} />
     </div>
   );
 }

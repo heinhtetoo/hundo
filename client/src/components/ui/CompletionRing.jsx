@@ -20,7 +20,7 @@ export default function CompletionRing({
       <div
         className="absolute inset-0 rounded-full"
         style={{
-          background: `conic-gradient(oklch(76% 0.19 55) ${pct}%, oklch(14% 0.022 265) 0)`,
+          background: `conic-gradient(rgb(var(--completed)) ${pct}%, rgb(var(--raised)) 0)`,
         }}
       />
       <div
@@ -34,7 +34,7 @@ export default function CompletionRing({
       >
         {display != null && (
           <span
-            className="font-bold text-brand leading-none"
+            className="font-bold text-content leading-none"
             style={{ fontSize: labelSize ?? Math.round(size * 0.22) }}
           >
             {display}
