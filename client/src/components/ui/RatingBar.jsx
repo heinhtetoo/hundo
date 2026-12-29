@@ -15,7 +15,7 @@ export default function RatingBar({ value, onChange, label, className = '' }) {
           <span className="text-[10px] font-semibold uppercase tracking-wider text-content-subtle">
             {label}
           </span>
-          <span className="text-[13px] font-semibold text-brand">
+          <span className="text-[13px] font-semibold text-content">
             {current || '—'}{' '}
             <span className="text-[11px] font-normal text-content-subtle">
               / 10
@@ -28,7 +28,7 @@ export default function RatingBar({ value, onChange, label, className = '' }) {
         onMouseLeave={() => interactive && setHovered(null)}
       >
         {SEGMENTS.map((seg) => {
-          const fill = seg <= active ? 'bg-brand' : 'bg-edge';
+          const fill = seg <= active ? 'bg-content' : 'bg-edge';
           const common = `flex-1 h-1.5 rounded-[3px] transition-colors ${fill}`;
           if (!interactive) return <div key={seg} className={common} />;
           return (

@@ -21,8 +21,8 @@ const SECTION_LABEL = {
   dropped: 'Dropped',
 };
 const COUNT_COLOR = {
-  completed: 'text-brand',
-  playing: 'text-accent',
+  completed: 'text-status-completed',
+  playing: 'text-status-playing',
 };
 
 function useBacklog({ activeStatus, search, sort, order }) {
@@ -74,8 +74,8 @@ function AddGhost() {
     <Link
       to="/discover"
       className="rounded-[10px] border border-dashed border-edge-strong flex flex-col
-                 items-center justify-center gap-2 min-h-[134px] opacity-50
-                 hover:opacity-100 hover:border-content-faint transition-all"
+                 items-center justify-center gap-2 min-h-[134px]
+                 hover:border-content-muted transition-all"
     >
       <span className="w-7 h-7 rounded-full border border-dashed border-edge-strong flex items-center justify-center text-lg font-light text-content-muted leading-none">
         +

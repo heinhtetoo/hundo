@@ -76,7 +76,7 @@ export default function BacklogEntryForm({ entry, avgPlaytime, onSave, onRemove 
                 className={[
                   'px-2 py-2 rounded-lg text-xs font-medium capitalize border transition-colors',
                   selected
-                    ? 'border-[oklch(76%_0.19_55_/_0.35)] bg-[oklch(76%_0.19_55_/_0.12)] text-brand'
+                    ? 'border-[rgb(var(--accent)_/_0.35)] bg-[rgb(var(--accent)_/_0.12)] text-brand'
                     : 'border-edge bg-surface-input text-content-muted hover:text-content',
                 ].join(' ')}
               >
@@ -139,7 +139,7 @@ export default function BacklogEntryForm({ entry, avgPlaytime, onSave, onRemove 
               setConfirming(false);
             }}
             className="px-4 py-2.5 rounded-lg text-sm text-white
-                       bg-[oklch(45%_0.18_18)] hover:bg-[oklch(52%_0.18_18)]
+                       bg-[rgb(var(--dropped))] hover:bg-[rgb(var(--dropped))]
                        transition-colors"
           >
             Yes, remove
@@ -164,7 +164,7 @@ export default function BacklogEntryForm({ entry, avgPlaytime, onSave, onRemove 
               onClick={() => setConfirming(true)}
               className="px-4 py-2.5 rounded-lg text-sm text-content-muted
                          bg-surface-input hover:text-white
-                         hover:bg-[oklch(40%_0.16_18)] transition-colors"
+                         hover:bg-[rgb(var(--dropped))] transition-colors"
             >
               Remove
             </button>

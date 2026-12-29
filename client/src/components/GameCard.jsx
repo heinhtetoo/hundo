@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
 
 const GRADIENTS = [
-  'linear-gradient(135deg,oklch(12% 0.08 348),oklch(22% 0.14 8))',
-  'linear-gradient(135deg,oklch(14% 0.07 262),oklch(22% 0.12 272))',
-  'linear-gradient(135deg,oklch(14% 0.09 38),oklch(22% 0.15 18))',
-  'linear-gradient(135deg,oklch(13% 0.09 222),oklch(21% 0.14 212))',
-  'linear-gradient(135deg,oklch(10% 0.08 155),oklch(18% 0.12 162))',
-  'linear-gradient(135deg,oklch(13% 0.07 28),oklch(20% 0.10 18))',
+  'linear-gradient(135deg,rgb(var(--card)),rgb(var(--line)))',
+  'linear-gradient(135deg,rgb(var(--card)),rgb(var(--line)))',
+  'linear-gradient(135deg,rgb(var(--card)),rgb(var(--line)))',
+  'linear-gradient(135deg,rgb(var(--card)),rgb(var(--line)))',
+  'linear-gradient(135deg,rgb(var(--card)),rgb(var(--line)))',
+  'linear-gradient(135deg,rgb(var(--card)),rgb(var(--line)))',
 ];
 
 function gradientFor(seed) {
@@ -36,8 +36,8 @@ function FeaturedCard({ entry }) {
     <Link
       to={`/games/${entry.rawg_id}`}
       className="group block rounded-xl overflow-hidden bg-surface-card
-                 border border-[oklch(62%_0.24_280_/_0.22)] transition-all
-                 hover:-translate-y-0.5 hover:border-[oklch(62%_0.24_280_/_0.4)]"
+                 border border-[rgb(var(--playing)_/_0.22)] transition-all
+                 hover:-translate-y-0.5 hover:border-[rgb(var(--playing)_/_0.4)]"
     >
       <Hero cover={entry.cover_image_url} seed={entry.rawg_id} className="h-[90px] sm:h-[120px]">
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
@@ -46,9 +46,9 @@ function FeaturedCard({ entry }) {
             {entry.title}
           </p>
         </div>
-        <div className="absolute top-2.5 sm:top-3 right-2.5 sm:right-3 flex items-center gap-1.5 rounded-full border border-[oklch(62%_0.24_280_/_0.38)] bg-[oklch(62%_0.24_280_/_0.18)] px-2 sm:px-2.5 py-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_6px_oklch(62%_0.24_280)]" />
-          <span className="text-[10px] font-semibold tracking-[0.06em] text-[oklch(70%_0.22_280)]">
+        <div className="absolute top-2.5 sm:top-3 right-2.5 sm:right-3 flex items-center gap-1.5 rounded-full border border-[rgb(var(--playing)_/_0.38)] bg-[rgb(var(--playing)_/_0.18)] px-2 sm:px-2.5 py-1">
+          <span className="w-1.5 h-1.5 rounded-full bg-status-playing shadow-[0_0_6px_rgb(var(--playing))]" />
+          <span className="text-[10px] font-semibold tracking-[0.06em] text-[rgb(var(--playing))]">
             PLAYING
           </span>
         </div>
@@ -58,7 +58,7 @@ function FeaturedCard({ entry }) {
           <span className="text-base sm:text-lg font-bold text-content">{hours}</span>
           <span className="text-xs text-content-subtle">h played</span>
         </div>
-        <span className="hidden sm:inline-block rounded-lg border border-[oklch(62%_0.24_280_/_0.28)] bg-[oklch(62%_0.24_280_/_0.12)] px-3.5 py-1.5 text-xs font-semibold text-accent">
+        <span className="hidden sm:inline-block rounded-lg border border-[rgb(var(--playing)_/_0.28)] bg-[rgb(var(--playing)_/_0.12)] px-3.5 py-1.5 text-xs font-semibold text-status-playing">
           Update
         </span>
       </div>
@@ -76,13 +76,13 @@ function CompactCard({ entry }) {
       className={[
         'group block rounded-[10px] overflow-hidden bg-surface-card border transition-all hover:-translate-y-0.5',
         completed
-          ? 'border-[oklch(76%_0.19_55_/_0.16)] hover:border-[oklch(76%_0.19_55_/_0.38)]'
+          ? 'border-[rgb(var(--completed)_/_0.16)] hover:border-[rgb(var(--completed)_/_0.38)]'
           : 'border-edge hover:border-edge-strong',
       ].join(' ')}
     >
       <Hero cover={entry.cover_image_url} seed={entry.rawg_id} className="h-[72px]">
         {completed && (
-          <div className="absolute top-[7px] right-[7px] w-7 h-7 rounded-full bg-brand flex items-center justify-center">
+          <div className="absolute top-[7px] right-[7px] w-7 h-7 rounded-full bg-status-completed flex items-center justify-center">
             <span className="text-[7px] font-bold text-brand-ink">100%</span>
           </div>
         )}
@@ -91,13 +91,13 @@ function CompactCard({ entry }) {
         <p className="text-xs font-semibold text-content truncate mb-2">{entry.title}</p>
         {completed ? (
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold text-brand">
+            <span className="text-[10px] font-semibold text-content">
               {rating ? `★ ${rating}` : '★ —'}
             </span>
             <span className="text-[10px] text-content-subtle">{hours ?? ''}</span>
           </div>
         ) : (
-          <span className="inline-block rounded text-[10px] font-medium capitalize text-content-muted bg-[oklch(44%_0.013_265_/_0.1)] px-[7px] py-0.5">
+          <span className="inline-block rounded text-[10px] font-medium capitalize text-content-muted bg-[rgb(var(--faint)_/_0.1)] px-[7px] py-0.5">
             ◦ {entry.status}
           </span>
         )}
@@ -107,11 +107,11 @@ function CompactCard({ entry }) {
 }
 
 const STATUS_BADGE = {
-  completed: { label: '✓ Completed', cls: 'text-brand bg-[oklch(76%_0.19_55_/_0.12)]' },
-  playing: { label: '▶ Playing', cls: 'text-accent bg-[oklch(62%_0.24_280_/_0.12)]' },
-  backlog: { label: '◦ Backlog', cls: 'text-content-muted bg-[oklch(44%_0.013_265_/_0.1)]' },
-  dropped: { label: '✕ Dropped', cls: 'text-[oklch(62%_0.2_25)] bg-[oklch(52%_0.22_25_/_0.12)]' },
-  wishlist: { label: '♡ Wishlist', cls: 'text-[oklch(66%_0.14_222)] bg-[oklch(60%_0.14_222_/_0.12)]' },
+  completed: { label: '✓ Completed', cls: 'text-status-completed bg-[rgb(var(--completed)_/_0.12)]' },
+  playing: { label: '▶ Playing', cls: 'text-status-playing bg-[rgb(var(--playing)_/_0.12)]' },
+  backlog: { label: '◦ Backlog', cls: 'text-content-muted bg-[rgb(var(--faint)_/_0.1)]' },
+  dropped: { label: '✕ Dropped', cls: 'text-[rgb(var(--dropped))] bg-[rgb(var(--dropped)_/_0.12)]' },
+  wishlist: { label: '♡ Wishlist', cls: 'text-[rgb(var(--wishlist))] bg-[rgb(var(--wishlist)_/_0.12)]' },
 };
 
 function LibraryCard({ entry }) {
@@ -120,9 +120,9 @@ function LibraryCard({ entry }) {
   const badge = STATUS_BADGE[entry.status] ?? STATUS_BADGE.backlog;
   const hours = entry.hours_played != null ? `${Number(entry.hours_played)}h` : null;
   const border = completed
-    ? 'border-[oklch(76%_0.19_55_/_0.16)]'
+    ? 'border-[rgb(var(--completed)_/_0.16)]'
     : playing
-      ? 'border-[oklch(62%_0.24_280_/_0.2)]'
+      ? 'border-[rgb(var(--playing)_/_0.2)]'
       : 'border-edge';
   return (
     <Link
@@ -131,12 +131,12 @@ function LibraryCard({ entry }) {
     >
       <Hero cover={entry.cover_image_url} seed={entry.rawg_id} className="h-[54px]">
         {completed && (
-          <div className="absolute top-2 right-2 w-[33px] h-[33px] rounded-full bg-brand flex items-center justify-center">
+          <div className="absolute top-2 right-2 w-[33px] h-[33px] rounded-full bg-status-completed flex items-center justify-center">
             <span className="text-[8px] font-bold text-brand-ink">100%</span>
           </div>
         )}
         {playing && (
-          <span className="absolute top-2.5 right-2.5 w-[9px] h-[9px] rounded-full bg-accent shadow-[0_0_8px_oklch(62%_0.24_280_/_0.9)]" />
+          <span className="absolute top-2.5 right-2.5 w-[9px] h-[9px] rounded-full bg-status-playing shadow-[0_0_8px_rgb(var(--playing)_/_0.9)]" />
         )}
       </Hero>
       <div className="px-3 py-2.5 flex flex-col gap-2">
@@ -148,7 +148,7 @@ function LibraryCard({ entry }) {
           {(completed || playing) && (
             <div className="flex items-center gap-1.5 shrink-0">
               {completed && (
-                <span className="text-[11px] font-semibold text-brand">
+                <span className="text-[11px] font-semibold text-content">
                   {entry.rating ? `★ ${entry.rating}` : '★ —'}
                 </span>
               )}
@@ -174,12 +174,12 @@ function BrowseCard({ game }) {
       to={`/games/${game.id}`}
       className="group block bg-surface-card border border-edge rounded-[10px]
                  overflow-hidden transition-all hover:-translate-y-0.5
-                 hover:border-[oklch(76%_0.19_55_/_0.3)]
+                 hover:border-control
                  hover:shadow-[0_12px_36px_rgba(0,0,0,0.7)]"
     >
       <Hero cover={game.background_image} seed={game.id} className="aspect-[3/2]">
         {score != null && (
-          <span className="absolute top-[7px] right-[7px] rounded-[5px] border border-[oklch(62%_0.20_145_/_0.45)] bg-[oklch(56%_0.20_145_/_0.2)] px-2 py-0.5 text-[11px] font-bold text-[oklch(72%_0.18_145)]">
+          <span className="absolute top-[7px] right-[7px] rounded-[5px] border border-[rgb(var(--completed)_/_0.45)] bg-[rgb(var(--completed)_/_0.2)] px-2 py-0.5 text-[11px] font-bold text-[rgb(var(--completed))]">
             {score}
           </span>
         )}

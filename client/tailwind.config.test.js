@@ -21,6 +21,6 @@ describe('tailwind content scan', () => {
   });
 
   it('keeps classes used by app pages', () => {
-    expect(generatedCss).toContain('animate-glowPulse');
+    expect(generatedCss).toContain('.text-content-muted');
   });
 });

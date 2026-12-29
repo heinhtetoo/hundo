@@ -1,4 +1,5 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
+import Logo from './ui/Logo.jsx';
 
 export default function PublicLayout() {
   const { pathname } = useLocation();
@@ -9,8 +10,8 @@ export default function PublicLayout() {
   // Landing keeps the filled Register button on all sizes; the auth pages use a
   // plain text link on mobile (per the mobile design) and the filled button on lg.
   const registerButtonCls = isLanding
-    ? 'bg-accent hover:bg-accent-hover text-white font-semibold px-[22px] py-2.5 rounded-[7px]'
-    : 'text-content-muted hover:text-content lg:text-white lg:hover:text-white lg:font-semibold lg:bg-accent lg:hover:bg-accent-hover lg:px-[22px] lg:py-2.5 lg:rounded-[7px]';
+    ? 'bg-brand hover:bg-brand-hover text-brand-ink font-semibold px-[22px] py-2.5 rounded-[7px]'
+    : 'text-content-muted hover:text-content lg:text-brand-ink lg:hover:text-brand-ink lg:font-semibold lg:bg-brand lg:hover:bg-brand-hover lg:px-[22px] lg:py-2.5 lg:rounded-[7px]';
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -20,9 +21,9 @@ export default function PublicLayout() {
       >
         <Link
           to="/"
-          className="text-[21px] font-bold text-brand tracking-[-0.02em]"
+          className="shrink-0"
         >
-          Hundo
+          <Logo className="h-7" />
         </Link>
         <div className="flex items-center gap-7">
           <Link

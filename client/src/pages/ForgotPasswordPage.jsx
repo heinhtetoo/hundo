@@ -20,11 +20,11 @@ function LockIcon() {
 
 function CheckBadge() {
   return (
-    <div className="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-full bg-brand border-[2.5px] border-surface flex items-center justify-center shadow-[0_4px_14px_oklch(76%_0.19_55_/_0.5)]">
+    <div className="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-full bg-brand border-[2.5px] border-surface flex items-center justify-center shadow-[0_4px_14px_rgb(var(--accent)_/_0.5)]">
       <svg width="13" height="10" viewBox="0 0 13 10" fill="none">
         <path
           d="M1.5 5L5 8.5L11.5 1.5"
-          stroke="oklch(12% 0.03 55)"
+          stroke="rgb(var(--card))"
           strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -69,7 +69,7 @@ export default function ForgotPasswordPage() {
       <AuthScreen
         maxWidthClass="max-w-[480px]"
         gapClass="gap-9"
-        glowColor="oklch(76% 0.19 55 / 0.09)"
+        glowColor="rgb(var(--accent) / 0.09)"
         glowSize={700}
       >
         <IconBadge size={108} corner={<CheckBadge />}>
@@ -87,9 +87,9 @@ export default function ForgotPasswordPage() {
             <span className="text-content font-semibold">{email}</span>.
           </p>
         </div>
-        <div className="w-full rounded-[14px] border border-[oklch(16%_0.022_265)] bg-[oklch(9.5%_0.022_265)] px-7 py-[22px] flex flex-col gap-4 shadow-[0_20px_56px_rgba(0,0,0,0.45)]">
+        <div className="w-full rounded-[14px] border border-[rgb(var(--raised))] bg-[rgb(var(--card))] px-7 py-[22px] flex flex-col gap-4 shadow-[0_20px_56px_rgba(0,0,0,0.45)]">
           <div className="flex items-center gap-2.5">
-            <span className="w-[7px] h-[7px] rounded-full bg-brand shrink-0 shadow-[0_0_6px_oklch(76%_0.19_55_/_0.7)]" />
+            <span className="w-[7px] h-[7px] rounded-full bg-brand shrink-0 shadow-[0_0_6px_rgb(var(--accent)_/_0.7)]" />
             <span className="text-sm text-content-muted">
               Link expires in <span className="text-brand font-semibold">1 hour</span>
             </span>
@@ -100,14 +100,14 @@ export default function ForgotPasswordPage() {
             <button
               onClick={handleResend}
               disabled={resending}
-              className="text-accent hover:text-accent-hover font-medium disabled:opacity-50"
+              className="link font-medium disabled:opacity-50"
             >
               resend the link
             </button>
             .
           </p>
         </div>
-        <Link to="/login" className="text-sm text-accent hover:text-accent-hover font-medium">
+        <Link to="/login" className="text-sm link font-medium">
           ← Back to sign in
         </Link>
       </AuthScreen>
@@ -129,7 +129,7 @@ export default function ForgotPasswordPage() {
       </div>
       <form
         onSubmit={handleSubmit}
-        className="w-full text-left rounded-2xl border border-[oklch(16%_0.022_265)] bg-[oklch(9.5%_0.022_265)] p-6 md:p-8 flex flex-col gap-4 md:gap-5 shadow-[0_20px_56px_rgba(0,0,0,0.45)]"
+        className="w-full text-left rounded-2xl border border-[rgb(var(--raised))] bg-[rgb(var(--card))] p-6 md:p-8 flex flex-col gap-4 md:gap-5 shadow-[0_20px_56px_rgba(0,0,0,0.45)]"
       >
         <div>
           <label className="block mb-2 text-[11px] font-medium uppercase tracking-[0.03em] text-content-muted">
@@ -149,7 +149,7 @@ export default function ForgotPasswordPage() {
       </form>
       <p className="text-sm text-content-subtle">
         Remember your password?{' '}
-        <Link to="/login" className="text-accent hover:text-accent-hover font-medium">
+        <Link to="/login" className="link font-medium">
           Sign in
         </Link>
       </p>

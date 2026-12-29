@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext.jsx';
 import { apiFetch } from '../lib/api.js';
+import Logo from './ui/Logo.jsx';
 
 function useGameSearch(query) {
   return useQuery({
@@ -61,9 +62,9 @@ export default function Navbar() {
     >
       <Link
         to="/backlog"
-        className="text-xl font-bold text-brand tracking-tight shrink-0"
+        className="shrink-0"
       >
-        Hundo
+        <Logo className="h-[26px]" />
       </Link>
 
       <div className="relative flex-1 max-w-xs" ref={wrapperRef}>

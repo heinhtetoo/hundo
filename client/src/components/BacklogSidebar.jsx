@@ -2,11 +2,11 @@ import { Link } from 'react-router-dom';
 import CompletionRing from './ui/CompletionRing.jsx';
 
 export const STATUS_META = [
-  { key: 'playing', label: 'Playing', dot: 'oklch(62% 0.24 280)' },
-  { key: 'completed', label: 'Completed', dot: 'oklch(76% 0.19 55)' },
-  { key: 'backlog', label: 'Backlog', dot: 'oklch(52% 0.013 265)' },
-  { key: 'dropped', label: 'Dropped', dot: 'oklch(52% 0.22 25)' },
-  { key: 'wishlist', label: 'Wishlist', dot: 'oklch(60% 0.14 222)' },
+  { key: 'playing', label: 'Playing', dot: 'rgb(var(--playing))' },
+  { key: 'completed', label: 'Completed', dot: 'rgb(var(--completed))' },
+  { key: 'backlog', label: 'Backlog', dot: 'rgb(var(--backlog))' },
+  { key: 'dropped', label: 'Dropped', dot: 'rgb(var(--dropped))' },
+  { key: 'wishlist', label: 'Wishlist', dot: 'rgb(var(--wishlist))' },
 ];
 
 function StatusRow({ dot, label, count, active, onClick }) {
@@ -16,8 +16,8 @@ function StatusRow({ dot, label, count, active, onClick }) {
       className={[
         'flex items-center justify-between px-2.5 py-2 rounded-[7px] text-left transition-colors',
         active
-          ? 'bg-[oklch(76%_0.19_55_/_0.09)] border border-[oklch(76%_0.19_55_/_0.18)]'
-          : 'border border-transparent hover:bg-[oklch(13%_0.02_265)]',
+          ? 'bg-[rgb(var(--accent)_/_0.09)] border border-[rgb(var(--accent)_/_0.18)]'
+          : 'border border-transparent hover:bg-[rgb(var(--raised))]',
       ].join(' ')}
     >
       <span className="flex items-center gap-2.5">
@@ -81,7 +81,7 @@ export default function BacklogSidebar({
         </p>
         <div className="flex flex-col gap-1">
           <StatusRow
-            dot="oklch(76% 0.19 55)"
+            dot="rgb(var(--text))"
             label="All games"
             count={totalGames}
             active={activeStatus === null}
@@ -109,20 +109,20 @@ export default function BacklogSidebar({
             {genres.map((g) => (
               <div key={g.genre}>
                 <div className="flex justify-between mb-1.5">
-                  <span className="text-xs font-medium text-[oklch(68%_0.01_265)]">
+                  <span className="text-xs font-medium text-[rgb(var(--muted))]">
                     {g.genre}
                   </span>
                   <span className="text-[11px] font-medium text-content-subtle">
                     {g.count}
                   </span>
                 </div>
-                <div className="h-0.5 rounded-full bg-[oklch(14%_0.022_265)]">
+                <div className="h-0.5 rounded-full bg-[rgb(var(--raised))]">
                   <div
                     className="h-full rounded-full"
                     style={{
                       width: `${Math.round((g.count / maxGenre) * 100)}%`,
                       background:
-                        'linear-gradient(90deg, oklch(62% 0.24 280), oklch(55% 0.22 290))',
+                        'rgb(var(--faint))',
                     }}
                   />
                 </div>

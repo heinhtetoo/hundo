@@ -65,7 +65,7 @@ export default function LoginPage() {
         className="hidden lg:block pointer-events-none absolute inset-x-0 top-0 h-[260px] z-[1]"
         style={{
           background:
-            'linear-gradient(180deg, oklch(76% 0.19 55 / 0.10) 0%, oklch(76% 0.19 55 / 0.04) 60%, transparent 100%)',
+            'linear-gradient(180deg, rgb(var(--accent) / 0.10) 0%, rgb(var(--accent) / 0.04) 60%, transparent 100%)',
         }}
       />
       <AuthBrandPanel />
@@ -101,7 +101,7 @@ export default function LoginPage() {
                   </label>
                   <Link
                     to="/forgot-password"
-                    className="text-xs text-accent hover:text-accent-hover"
+                    className="text-xs link"
                   >
                     <span className="lg:hidden">Forgot?</span>
                     <span className="hidden lg:inline">Forgot password?</span>
@@ -114,18 +114,18 @@ export default function LoginPage() {
                   placeholder="••••••••"
                 />
                 {errors.password && (
-                  <p className="mt-1 text-sm text-red-400">
+                  <p className="mt-1 text-sm text-danger">
                     {errors.password.message}
                   </p>
                 )}
               </div>
 
               {errors.root && (
-                <p className="text-red-400 text-sm mb-4">{errors.root.message}</p>
+                <p className="text-danger text-sm mb-4">{errors.root.message}</p>
               )}
 
               {unverifiedEmail && (
-                <div className="mb-4 rounded-lg border border-[oklch(76%_0.19_55_/_0.35)] bg-[oklch(76%_0.19_55_/_0.1)] p-3 text-sm">
+                <div className="mb-4 rounded-lg border border-[rgb(var(--accent)_/_0.35)] bg-[rgb(var(--accent)_/_0.1)] p-3 text-sm">
                   <p className="text-brand mb-2">
                     Please verify your email before signing in.
                   </p>
@@ -133,7 +133,7 @@ export default function LoginPage() {
                     type="button"
                     onClick={handleResend}
                     disabled={resending}
-                    className="text-accent hover:text-accent-hover disabled:opacity-50"
+                    className="link disabled:opacity-50"
                   >
                     {resending ? 'Resending…' : 'Resend verification email'}
                   </button>
@@ -148,7 +148,7 @@ export default function LoginPage() {
               Don&apos;t have an account?{' '}
               <Link
                 to="/register"
-                className="text-accent hover:text-accent-hover font-medium"
+                className="link font-medium"
               >
                 Register
               </Link>

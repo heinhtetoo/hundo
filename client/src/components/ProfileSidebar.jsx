@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
 
 const THUMBS = [
-  'linear-gradient(135deg,oklch(13% 0.05 78),oklch(20% 0.09 62))',
-  'linear-gradient(135deg,oklch(12% 0.07 152),oklch(20% 0.11 162))',
-  'linear-gradient(135deg,oklch(12% 0.08 348),oklch(20% 0.13 8))',
-  'linear-gradient(135deg,oklch(13% 0.09 222),oklch(21% 0.14 212))',
+  'linear-gradient(135deg,rgb(var(--card)),rgb(var(--line)))',
+  'linear-gradient(135deg,rgb(var(--card)),rgb(var(--line)))',
+  'linear-gradient(135deg,rgb(var(--card)),rgb(var(--line)))',
+  'linear-gradient(135deg,rgb(var(--card)),rgb(var(--line)))',
 ];
 
 function Section({ title, children }) {
@@ -29,16 +29,16 @@ export default function ProfileSidebar({ genres, playing }) {
             {genres.map((g) => (
               <div key={g.genre}>
                 <div className="flex justify-between items-center mb-1.5">
-                  <span className="text-[13px] font-medium text-[oklch(78%_0.01_265)]">
+                  <span className="text-[13px] font-medium text-[rgb(var(--muted))]">
                     {g.genre}
                   </span>
                   <span className="text-[11px] font-medium text-content-subtle">
                     {g.count}
                   </span>
                 </div>
-                <div className="h-[3px] rounded-full bg-[oklch(15%_0.022_265)] overflow-hidden">
+                <div className="h-[3px] rounded-full bg-[rgb(var(--raised))] overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-accent"
+                    className="h-full rounded-full bg-content-subtle"
                     style={{ width: `${Math.round((g.count / maxGenre) * 100)}%` }}
                   />
                 </div>
@@ -73,7 +73,7 @@ export default function ProfileSidebar({ genres, playing }) {
                     {e.hours_played != null ? `${Number(e.hours_played)}h played` : 'Playing'}
                   </p>
                 </div>
-                <span className="w-2 h-2 rounded-full bg-accent shrink-0 shadow-[0_0_7px_oklch(62%_0.24_280_/_0.8)]" />
+                <span className="w-2 h-2 rounded-full bg-status-playing shrink-0 shadow-[0_0_7px_rgb(var(--playing)_/_0.8)]" />
               </Link>
             ))}
           </div>

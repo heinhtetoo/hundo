@@ -9,16 +9,16 @@ import Input from '../components/ui/Input.jsx';
 import Button from '../components/ui/Button.jsx';
 
 const CONFETTI = [
-  { left: '28%', top: '22%', size: 7, color: 'oklch(76% 0.19 55 / 0.65)' },
-  { left: '70%', top: '20%', size: 5, color: 'oklch(62% 0.24 280 / 0.7)' },
-  { left: '22%', top: '58%', size: 6, color: 'oklch(76% 0.19 55 / 0.55)' },
-  { left: '75%', top: '62%', size: 8, color: 'oklch(76% 0.19 55 / 0.45)' },
-  { left: '82%', top: '32%', size: 5, color: 'oklch(62% 0.24 280 / 0.55)' },
-  { left: '16%', top: '38%', size: 6, color: 'oklch(76% 0.19 55 / 0.45)' },
-  { left: '58%', top: '78%', size: 5, color: 'oklch(76% 0.19 55 / 0.5)' },
-  { left: '36%', top: '80%', size: 7, color: 'oklch(62% 0.24 280 / 0.45)' },
-  { left: '44%', top: '15%', size: 4, color: 'oklch(76% 0.19 55 / 0.6)' },
-  { left: '88%', top: '55%', size: 5, color: 'oklch(76% 0.19 55 / 0.4)' },
+  { left: '28%', top: '22%', size: 7, color: 'rgb(var(--accent) / 0.65)' },
+  { left: '70%', top: '20%', size: 5, color: 'rgb(var(--playing) / 0.7)' },
+  { left: '22%', top: '58%', size: 6, color: 'rgb(var(--accent) / 0.55)' },
+  { left: '75%', top: '62%', size: 8, color: 'rgb(var(--accent) / 0.45)' },
+  { left: '82%', top: '32%', size: 5, color: 'rgb(var(--playing) / 0.55)' },
+  { left: '16%', top: '38%', size: 6, color: 'rgb(var(--accent) / 0.45)' },
+  { left: '58%', top: '78%', size: 5, color: 'rgb(var(--accent) / 0.5)' },
+  { left: '36%', top: '80%', size: 7, color: 'rgb(var(--playing) / 0.45)' },
+  { left: '44%', top: '15%', size: 4, color: 'rgb(var(--accent) / 0.6)' },
+  { left: '88%', top: '55%', size: 5, color: 'rgb(var(--accent) / 0.4)' },
 ];
 
 function Confetti() {
@@ -99,7 +99,7 @@ export default function VerifyEmailPage() {
             your email.
           </p>
         </div>
-        <Link to="/login" className="text-sm text-accent hover:text-accent-hover font-medium">
+        <Link to="/login" className="text-sm link font-medium">
           ← Back to sign in
         </Link>
       </AuthScreen>
@@ -111,7 +111,7 @@ export default function VerifyEmailPage() {
       <AuthScreen
         maxWidthClass="max-w-[480px]"
         gapClass="gap-8"
-        glowColor="oklch(76% 0.19 55 / 0.10)"
+        glowColor="rgb(var(--accent) / 0.10)"
         glowSize={700}
         decor={<Confetti />}
       >
@@ -119,21 +119,21 @@ export default function VerifyEmailPage() {
         <div className="relative w-[168px] h-[168px]">
           <div
             className="absolute inset-0 rounded-full"
-            style={{ background: 'conic-gradient(oklch(76% 0.19 55) 360deg, transparent 0)' }}
+            style={{ background: 'conic-gradient(rgb(var(--completed)) 360deg, transparent 0)' }}
           />
           <div className="absolute inset-[13px] rounded-full bg-surface flex items-center justify-center">
             <svg width="46" height="36" viewBox="0 0 46 36" fill="none">
               <path
                 d="M2 19L17 32L44 2"
-                stroke="oklch(76% 0.19 55)"
+                stroke="rgb(var(--completed))"
                 strokeWidth="5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             </svg>
           </div>
-          <div className="absolute -inset-[10px] rounded-full border border-[oklch(76%_0.19_55_/_0.15)] pointer-events-none" />
-          <div className="absolute -inset-[20px] rounded-full border border-[oklch(76%_0.19_55_/_0.07)] pointer-events-none" />
+          <div className="absolute -inset-[10px] rounded-full border border-[rgb(var(--accent)_/_0.15)] pointer-events-none" />
+          <div className="absolute -inset-[20px] rounded-full border border-[rgb(var(--accent)_/_0.07)] pointer-events-none" />
         </div>
         <div className="flex flex-col gap-3.5">
           <h1 className="text-[38px] md:text-[48px] font-bold tracking-[-0.033em]">
@@ -148,7 +148,7 @@ export default function VerifyEmailPage() {
           as={Link}
           to="/login"
           size="lg"
-          className="shadow-[0_8px_28px_oklch(76%_0.19_55_/_0.38)]"
+          className="shadow-[0_8px_28px_rgb(var(--accent)_/_0.38)]"
         >
           Sign in to Hundo →
         </Button>
@@ -161,18 +161,18 @@ export default function VerifyEmailPage() {
       <AuthScreen
         maxWidthClass="max-w-[520px]"
         gapClass="gap-8"
-        glowColor="oklch(52% 0.22 25 / 0.06)"
+        glowColor="rgb(var(--dropped) / 0.06)"
         glowSize={600}
       >
         <div className="relative w-[128px] h-[128px]">
           <div
             className="absolute inset-0 rounded-full"
-            style={{ background: 'conic-gradient(oklch(52% 0.22 25) 45%, oklch(16% 0.022 265) 0)' }}
+            style={{ background: 'conic-gradient(rgb(var(--dropped)) 45%, rgb(var(--raised)) 0)' }}
           />
           <div className="absolute inset-[11px] rounded-full bg-surface flex items-center justify-center">
             <svg width="30" height="30" viewBox="0 0 30 30" fill="none">
-              <path d="M15 8v8" stroke="oklch(52% 0.22 25)" strokeWidth="2.8" strokeLinecap="round" />
-              <circle cx="15" cy="21" r="1.8" fill="oklch(52% 0.22 25)" />
+              <path d="M15 8v8" stroke="rgb(var(--dropped))" strokeWidth="2.8" strokeLinecap="round" />
+              <circle cx="15" cy="21" r="1.8" fill="rgb(var(--dropped))" />
             </svg>
           </div>
         </div>
@@ -230,7 +230,7 @@ export default function VerifyEmailPage() {
         onClick={handleVerify}
         disabled={status === 'loading'}
         size="lg"
-        className="shadow-[0_8px_28px_oklch(76%_0.19_55_/_0.3)]"
+        className="shadow-[0_8px_28px_rgb(var(--accent)_/_0.3)]"
       >
         {status === 'loading' ? 'Verifying…' : 'Verify my account'}
       </Button>

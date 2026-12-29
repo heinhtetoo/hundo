@@ -78,7 +78,7 @@ export default function RegisterPage() {
             <span className="text-content font-semibold">{pendingEmail}</span>.
             <br />
             Click the link to verify your account, then{' '}
-            <Link to="/login" className="text-accent hover:text-accent-hover">
+            <Link to="/login" className="link">
               sign in
             </Link>
             .
@@ -90,20 +90,20 @@ export default function RegisterPage() {
             <button
               onClick={handleResend}
               disabled={resending}
-              className="text-accent hover:text-accent-hover font-medium disabled:opacity-50"
+              className="link font-medium disabled:opacity-50"
             >
               {resending ? 'Resending…' : 'Resend verification email'}
             </button>
           </p>
         </div>
         {verifyToken && (
-          <div className="rounded-[10px] border border-[oklch(76%_0.19_55_/_0.28)] bg-brand/5 px-7 py-[15px]">
+          <div className="rounded-[10px] border border-[rgb(var(--accent)_/_0.28)] bg-brand/5 px-7 py-[15px]">
             <p className="text-sm text-content-subtle">
               <span className="font-semibold text-brand">Demo mode:</span> email
               delivery is limited, so verify directly here —{' '}
               <Link
                 to={`/verify-email?token=${verifyToken}`}
-                className="text-accent hover:text-accent-hover font-medium"
+                className="link font-medium"
               >
                 Verify now
               </Link>
@@ -121,7 +121,7 @@ export default function RegisterPage() {
         className="hidden lg:block pointer-events-none absolute inset-x-0 top-0 h-[260px] z-[1]"
         style={{
           background:
-            'linear-gradient(180deg, oklch(76% 0.19 55 / 0.10) 0%, oklch(76% 0.19 55 / 0.04) 60%, transparent 100%)',
+            'linear-gradient(180deg, rgb(var(--accent) / 0.10) 0%, rgb(var(--accent) / 0.04) 60%, transparent 100%)',
         }}
       />
       <AuthBrandPanel />
@@ -162,7 +162,7 @@ export default function RegisterPage() {
                 />
               </Field>
               {errors.root && (
-                <p className="text-red-400 text-sm mb-4">{errors.root.message}</p>
+                <p className="text-danger text-sm mb-4">{errors.root.message}</p>
               )}
               <Button type="submit" disabled={isSubmitting} className="w-full">
                 {isSubmitting ? 'Creating account…' : 'Create account'}
@@ -172,7 +172,7 @@ export default function RegisterPage() {
               Already have an account?{' '}
               <Link
                 to="/login"
-                className="text-accent hover:text-accent-hover font-medium"
+                className="link font-medium"
               >
                 Sign in
               </Link>

@@ -38,8 +38,8 @@ function Tile({ children, accent }) {
       className={[
         'px-3.5 py-1.5 rounded-full text-[13px] font-medium border',
         accent
-          ? 'bg-brand/10 border-[oklch(76%_0.19_55_/_0.22)] text-brand'
-          : 'bg-surface-input border-edge text-[oklch(72%_0.01_265)]',
+          ? 'bg-surface-input border-edge text-content'
+          : 'bg-surface-input border-edge text-[rgb(var(--muted))]',
       ].join(' ')}
     >
       {children}
@@ -99,27 +99,27 @@ export function ProfilePage() {
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(180deg, oklch(76% 0.19 55 / 0.06) 0%, transparent 100%)',
+              'linear-gradient(180deg, rgb(var(--completed) / 0.06) 0%, transparent 100%)',
           }}
         />
         <div className="absolute inset-0 dot-grid pointer-events-none" />
         <div className="relative z-10">
           <div className="flex items-center gap-4 mb-4">
             <div
-              className="w-[72px] h-[72px] rounded-full p-1 shrink-0 shadow-[0_0_24px_oklch(76%_0.19_55_/_0.18)]"
+              className="w-[72px] h-[72px] rounded-full p-1 shrink-0 shadow-[0_0_24px_rgb(var(--completed)_/_0.18)]"
               style={{
-                background: `conic-gradient(oklch(76% 0.19 55) ${rate}%, oklch(16% 0.022 265) 0)`,
+                background: `conic-gradient(rgb(var(--completed)) ${rate}%, rgb(var(--raised)) 0)`,
               }}
             >
               <div className="w-full h-full rounded-full bg-surface-raised flex items-center justify-center">
-                <span className="text-xl font-bold text-brand">{initials}</span>
+                <span className="text-xl font-bold text-content">{initials}</span>
               </div>
             </div>
             <div className="flex-1 min-w-0">
               <h1 className="text-[22px] font-bold tracking-[-0.025em] truncate mb-1">
                 {displayName}
               </h1>
-              <span className="inline-block text-[9px] font-semibold tracking-[0.05em] text-brand bg-brand/10 border border-[oklch(76%_0.19_55_/_0.26)] rounded-full px-2 py-0.5">
+              <span className="inline-block text-[9px] font-semibold tracking-[0.05em] text-content bg-surface-input border border-[rgb(var(--completed)_/_0.26)] rounded-full px-2 py-0.5">
                 {tierLabel(rate)}
               </span>
             </div>
@@ -128,11 +128,11 @@ export function ProfilePage() {
                 <div
                   className="absolute inset-0 rounded-full"
                   style={{
-                    background: `conic-gradient(oklch(76% 0.19 55) ${rate}%, oklch(14% 0.022 265) 0)`,
+                    background: `conic-gradient(rgb(var(--completed)) ${rate}%, rgb(var(--raised)) 0)`,
                   }}
                 />
                 <div className="absolute inset-[6px] rounded-full bg-surface flex items-center justify-center">
-                  <span className="text-[13px] font-bold text-brand leading-none">
+                  <span className="text-[13px] font-bold text-content leading-none">
                     {Math.round(rate)}%
                   </span>
                 </div>
@@ -143,16 +143,16 @@ export function ProfilePage() {
             </div>
           </div>
           <div className="flex gap-1.5 overflow-x-auto scrollbar-none">
-            <span className="shrink-0 rounded-full bg-surface-input border border-edge px-[11px] py-[5px] text-[12px] font-medium text-[oklch(70%_0.01_265)] whitespace-nowrap">
+            <span className="shrink-0 rounded-full bg-surface-input border border-edge px-[11px] py-[5px] text-[12px] font-medium text-[rgb(var(--muted))] whitespace-nowrap">
               {total} games
             </span>
-            <span className="shrink-0 rounded-full bg-surface-input border border-edge px-[11px] py-[5px] text-[12px] font-medium text-[oklch(70%_0.01_265)] whitespace-nowrap">
+            <span className="shrink-0 rounded-full bg-surface-input border border-edge px-[11px] py-[5px] text-[12px] font-medium text-[rgb(var(--muted))] whitespace-nowrap">
               {stats.totalHours}h
             </span>
-            <span className="shrink-0 rounded-full bg-brand/10 border border-[oklch(76%_0.19_55_/_0.22)] px-[11px] py-[5px] text-[12px] font-medium text-brand whitespace-nowrap">
+            <span className="shrink-0 rounded-full bg-surface-input border border-edge px-[11px] py-[5px] text-[12px] font-medium text-content whitespace-nowrap">
               ★ {stats.averageRating != null ? stats.averageRating : '—'}
             </span>
-            <span className="shrink-0 rounded-full bg-surface-input border border-edge px-[11px] py-[5px] text-[12px] font-medium text-[oklch(70%_0.01_265)] whitespace-nowrap">
+            <span className="shrink-0 rounded-full bg-surface-input border border-edge px-[11px] py-[5px] text-[12px] font-medium text-[rgb(var(--muted))] whitespace-nowrap">
               {topGenre} fan
             </span>
           </div>
@@ -164,20 +164,20 @@ export function ProfilePage() {
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(180deg, oklch(76% 0.19 55 / 0.065) 0%, transparent 100%)',
+              'linear-gradient(180deg, rgb(var(--completed) / 0.065) 0%, transparent 100%)',
           }}
         />
         <div className="absolute inset-0 dot-grid pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center gap-8 md:gap-[52px]">
           <div
-            className="w-[108px] h-[108px] rounded-full p-1 shrink-0 shadow-[0_0_36px_oklch(76%_0.19_55_/_0.2)]"
+            className="w-[108px] h-[108px] rounded-full p-1 shrink-0 shadow-[0_0_36px_rgb(var(--completed)_/_0.2)]"
             style={{
-              background: `conic-gradient(oklch(76% 0.19 55) ${rate}%, oklch(19% 0.022 265) 0)`,
+              background: `conic-gradient(rgb(var(--completed)) ${rate}%, rgb(var(--line)) 0)`,
             }}
           >
             <div className="w-full h-full rounded-full bg-surface-raised flex items-center justify-center">
-              <span className="text-[30px] font-bold text-brand tracking-[-0.04em]">
+              <span className="text-[30px] font-bold text-content tracking-[-0.04em]">
                 {initials}
               </span>
             </div>
@@ -188,7 +188,7 @@ export function ProfilePage() {
               <h1 className="text-[34px] font-bold tracking-[-0.03em]">
                 {displayName}
               </h1>
-              <span className="text-[11px] font-semibold tracking-[0.05em] text-brand bg-brand/10 border border-[oklch(76%_0.19_55_/_0.28)] rounded-full px-2.5 py-1">
+              <span className="text-[11px] font-semibold tracking-[0.05em] text-content bg-surface-input border border-[rgb(var(--completed)_/_0.28)] rounded-full px-2.5 py-1">
                 {tierLabel(rate)}
               </span>
             </div>
@@ -212,11 +212,11 @@ export function ProfilePage() {
               <div
                 className="absolute inset-0 rounded-full"
                 style={{
-                  background: `conic-gradient(oklch(76% 0.19 55) ${rate}%, oklch(14% 0.022 265) 0)`,
+                  background: `conic-gradient(rgb(var(--completed)) ${rate}%, rgb(var(--raised)) 0)`,
                 }}
               />
               <div className="absolute inset-[13px] rounded-full bg-surface flex flex-col items-center justify-center">
-                <span className="text-[26px] font-bold text-brand leading-none">
+                <span className="text-[26px] font-bold text-content leading-none">
                   {Math.round(rate)}%
                 </span>
                 <span className="text-[9px] font-medium uppercase tracking-[0.1em] text-content-subtle mt-0.5">
@@ -225,9 +225,9 @@ export function ProfilePage() {
               </div>
             </div>
             <div className="flex items-center gap-3.5">
-              <Count value={counts.completed ?? 0} label="Done" color="text-brand" />
+              <Count value={counts.completed ?? 0} label="Done" color="text-status-completed" />
               <div className="w-px h-6 bg-edge" />
-              <Count value={counts.playing ?? 0} label="Playing" color="text-accent" />
+              <Count value={counts.playing ?? 0} label="Playing" color="text-status-playing" />
               <div className="w-px h-6 bg-edge" />
               <Count value={counts.backlog ?? 0} label="Backlog" color="text-content-muted" />
             </div>

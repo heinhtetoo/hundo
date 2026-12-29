@@ -11,23 +11,23 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       position="bottom-right"
       toastOptions={{
         style: {
-          background: 'oklch(10% 0.022 265)',
-          color: 'oklch(96% 0.005 265)',
-          border: '1px solid oklch(18% 0.022 265)',
+          background: 'rgb(var(--card))',
+          color: 'rgb(var(--text))',
+          border: '1px solid rgb(var(--line))',
           borderRadius: '12px',
-          fontFamily: "'Space Grotesk', system-ui, sans-serif",
+          fontFamily: "'Figtree', system-ui, sans-serif",
           fontSize: '14px',
         },
         success: {
           iconTheme: {
-            primary: 'oklch(76% 0.19 55)',
-            secondary: 'oklch(10% 0.02 55)',
+            primary: 'rgb(var(--completed))',
+            secondary: 'rgb(var(--card))',
           },
         },
         error: {
           iconTheme: {
-            primary: 'oklch(58% 0.18 18)',
-            secondary: 'oklch(96% 0.005 265)',
+            primary: 'rgb(var(--dropped))',
+            secondary: 'rgb(var(--text))',
           },
         },
       }}

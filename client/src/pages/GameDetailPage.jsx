@@ -137,7 +137,7 @@ export default function GameDetailPage() {
   if (gameLoading)
     return <p className="px-8 py-6 text-content-muted">Loading…</p>;
   if (gameError)
-    return <p className="px-8 py-6 text-red-400">Game not found.</p>;
+    return <p className="px-8 py-6 text-danger">Game not found.</p>;
 
   const game = gameData.game;
   const developers = game.developers ?? [];
@@ -159,7 +159,7 @@ export default function GameDetailPage() {
             className="absolute inset-0"
             style={{
               background:
-                'linear-gradient(135deg, oklch(16% 0.10 18), oklch(14% 0.06 240))',
+                'linear-gradient(135deg, rgb(var(--card)), rgb(var(--card)))',
             }}
           />
         )}
@@ -178,14 +178,14 @@ export default function GameDetailPage() {
           className="absolute inset-y-0 left-0 w-[520px] pointer-events-none"
           style={{
             background:
-              'linear-gradient(90deg, oklch(7% 0.022 265 / 0.8) 0%, transparent 100%)',
+              'linear-gradient(90deg, rgb(var(--page) / 0.8) 0%, transparent 100%)',
           }}
         />
         <div
           className="absolute inset-x-0 bottom-0 h-40 pointer-events-none"
           style={{
             background:
-              'linear-gradient(0deg, oklch(7% 0.022 265) 0%, transparent 100%)',
+              'linear-gradient(0deg, rgb(var(--page)) 0%, transparent 100%)',
           }}
         />
 
@@ -210,7 +210,7 @@ export default function GameDetailPage() {
             </div>
             {completed && (
               <Badge variant="completion">
-                <span className="w-1.5 h-1.5 rounded-full bg-brand" />
+                <span className="w-1.5 h-1.5 rounded-full bg-status-completed" />
                 100% COMPLETED
               </Badge>
             )}
@@ -232,7 +232,7 @@ export default function GameDetailPage() {
             )}
             {game.rating > 0 && (
               <span className="text-sm text-content-muted">
-                <span className="text-brand">★</span> {game.rating.toFixed(1)}
+                <span className="text-content">★</span> {game.rating.toFixed(1)}
                 <span className="text-content-subtle"> / 5 RAWG</span>
               </span>
             )}
@@ -302,7 +302,7 @@ export default function GameDetailPage() {
                     href={game.website}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-accent hover:text-accent-hover break-all"
+                    className="link break-all"
                   >
                     {game.website} ↗
                   </a>
@@ -323,7 +323,7 @@ export default function GameDetailPage() {
               className="hidden lg:flex items-center justify-between px-[22px] py-4 border-b border-edge-subtle"
               style={{
                 background:
-                  'linear-gradient(180deg, oklch(12% 0.024 265) 0%, oklch(10% 0.022 265) 100%)',
+                  'linear-gradient(180deg, rgb(var(--card)) 0%, rgb(var(--card)) 100%)',
               }}
             >
               <span className="text-sm font-bold text-content">

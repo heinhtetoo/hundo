@@ -30,7 +30,7 @@ function LockIcon() {
 function CheckIcon() {
   return (
     <svg width="44" height="34" viewBox="0 0 46 36" fill="none">
-      <path d="M2 19L17 32L44 2" stroke="oklch(76% 0.19 55)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M2 19L17 32L44 2" stroke="rgb(var(--completed))" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -48,7 +48,7 @@ export default function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <AuthScreen maxWidthClass="max-w-[480px]" gapClass="gap-8" glowColor="oklch(52% 0.22 25 / 0.06)">
+      <AuthScreen maxWidthClass="max-w-[480px]" gapClass="gap-8" glowColor="rgb(var(--dropped) / 0.06)">
         <IconBadge>
           <AlertIcon />
         </IconBadge>
@@ -59,7 +59,7 @@ export default function ResetPasswordPage() {
           <p className="text-[15px] md:text-[17px] leading-[1.65] text-content-muted">
             This reset link is missing a token. Please use the link from your
             email or{' '}
-            <Link to="/forgot-password" className="text-accent hover:text-accent-hover font-medium">
+            <Link to="/forgot-password" className="link font-medium">
               request a new one
             </Link>
             .
@@ -89,14 +89,14 @@ export default function ResetPasswordPage() {
 
   if (status === 'success') {
     return (
-      <AuthScreen maxWidthClass="max-w-[480px]" gapClass="gap-8" glowColor="oklch(76% 0.19 55 / 0.10)" glowSize={700}>
+      <AuthScreen maxWidthClass="max-w-[480px]" gapClass="gap-8" glowColor="rgb(var(--accent) / 0.10)" glowSize={700}>
         <div className="relative w-[168px] h-[168px]">
-          <div className="absolute inset-0 rounded-full" style={{ background: 'conic-gradient(oklch(76% 0.19 55) 360deg, transparent 0)' }} />
+          <div className="absolute inset-0 rounded-full" style={{ background: 'conic-gradient(rgb(var(--completed)) 360deg, transparent 0)' }} />
           <div className="absolute inset-[13px] rounded-full bg-surface flex items-center justify-center">
             <CheckIcon />
           </div>
-          <div className="absolute -inset-[10px] rounded-full border border-[oklch(76%_0.19_55_/_0.15)] pointer-events-none" />
-          <div className="absolute -inset-[20px] rounded-full border border-[oklch(76%_0.19_55_/_0.07)] pointer-events-none" />
+          <div className="absolute -inset-[10px] rounded-full border border-[rgb(var(--accent)_/_0.15)] pointer-events-none" />
+          <div className="absolute -inset-[20px] rounded-full border border-[rgb(var(--accent)_/_0.07)] pointer-events-none" />
         </div>
         <div className="flex flex-col gap-3.5">
           <h1 className="text-[38px] md:text-[48px] font-bold tracking-[-0.033em]">
@@ -107,7 +107,7 @@ export default function ResetPasswordPage() {
             password.
           </p>
         </div>
-        <Button as={Link} to="/login" size="lg" className="shadow-[0_8px_28px_oklch(76%_0.19_55_/_0.38)]">
+        <Button as={Link} to="/login" size="lg" className="shadow-[0_8px_28px_rgb(var(--accent)_/_0.38)]">
           Sign in to Hundo →
         </Button>
       </AuthScreen>
@@ -116,13 +116,13 @@ export default function ResetPasswordPage() {
 
   if (status === 'error') {
     return (
-      <AuthScreen maxWidthClass="max-w-[480px]" gapClass="gap-8" glowColor="oklch(52% 0.22 25 / 0.06)">
+      <AuthScreen maxWidthClass="max-w-[480px]" gapClass="gap-8" glowColor="rgb(var(--dropped) / 0.06)">
         <div className="relative w-[128px] h-[128px]">
-          <div className="absolute inset-0 rounded-full" style={{ background: 'conic-gradient(oklch(52% 0.22 25) 45%, oklch(16% 0.022 265) 0)' }} />
+          <div className="absolute inset-0 rounded-full" style={{ background: 'conic-gradient(rgb(var(--dropped)) 45%, rgb(var(--raised)) 0)' }} />
           <div className="absolute inset-[11px] rounded-full bg-surface flex items-center justify-center">
             <svg width="30" height="30" viewBox="0 0 30 30" fill="none">
-              <path d="M15 8v8" stroke="oklch(52% 0.22 25)" strokeWidth="2.8" strokeLinecap="round" />
-              <circle cx="15" cy="21" r="1.8" fill="oklch(52% 0.22 25)" />
+              <path d="M15 8v8" stroke="rgb(var(--dropped))" strokeWidth="2.8" strokeLinecap="round" />
+              <circle cx="15" cy="21" r="1.8" fill="rgb(var(--dropped))" />
             </svg>
           </div>
         </div>
@@ -159,7 +159,7 @@ export default function ResetPasswordPage() {
       </div>
       <form
         onSubmit={handleSubmit}
-        className="w-full text-left rounded-2xl border border-[oklch(16%_0.022_265)] bg-[oklch(9.5%_0.022_265)] p-6 md:p-8 flex flex-col gap-4 md:gap-5 shadow-[0_20px_56px_rgba(0,0,0,0.45)]"
+        className="w-full text-left rounded-2xl border border-[rgb(var(--raised))] bg-[rgb(var(--card))] p-6 md:p-8 flex flex-col gap-4 md:gap-5 shadow-[0_20px_56px_rgba(0,0,0,0.45)]"
       >
         <Input
           type="password"
@@ -176,14 +176,14 @@ export default function ResetPasswordPage() {
           placeholder="Confirm new password"
           required
         />
-        {matchError && <p className="text-red-400 text-sm">{matchError}</p>}
+        {matchError && <p className="text-danger text-sm">{matchError}</p>}
         <Button type="submit" size="lg" disabled={loading || !password || !confirm} className="w-full">
           {loading ? 'Resetting…' : 'Reset password'}
         </Button>
       </form>
       <p className="text-sm text-content-subtle">
         Remember your password?{' '}
-        <Link to="/login" className="text-accent hover:text-accent-hover font-medium">
+        <Link to="/login" className="link font-medium">
           Sign in
         </Link>
       </p>

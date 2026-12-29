@@ -1,14 +1,14 @@
-import CompletionRing from '../ui/CompletionRing.jsx';
+import Logo from '../ui/Logo.jsx';
 
 const SPINES = [
-  { gradient: 'oklch(18% 0.12 260), oklch(26% 0.16 282)', done: false },
-  { gradient: 'oklch(14% 0.10 152), oklch(22% 0.13 162)', done: true },
-  { gradient: 'oklch(12% 0.08 348), oklch(20% 0.12 8)', done: false },
-  { gradient: 'oklch(16% 0.10 42), oklch(24% 0.14 56)', done: true },
-  { gradient: 'oklch(15% 0.09 222), oklch(23% 0.12 232)', done: false },
-  { gradient: 'oklch(16% 0.10 302), oklch(24% 0.14 312)', done: false },
-  { gradient: 'oklch(13% 0.08 182), oklch(21% 0.11 192)', done: true },
-  { gradient: 'oklch(17% 0.11 342), oklch(25% 0.15 352)', done: false },
+  { gradient: 'rgb(var(--line)), rgb(var(--line))', done: false },
+  { gradient: 'rgb(var(--card)), rgb(var(--line))', done: true },
+  { gradient: 'rgb(var(--card)), rgb(var(--line))', done: false },
+  { gradient: 'rgb(var(--card)), rgb(var(--line))', done: true },
+  { gradient: 'rgb(var(--card)), rgb(var(--line))', done: false },
+  { gradient: 'rgb(var(--card)), rgb(var(--line))', done: false },
+  { gradient: 'rgb(var(--card)), rgb(var(--line))', done: true },
+  { gradient: 'rgb(var(--line)), rgb(var(--line))', done: false },
 ];
 
 export default function AuthBrandPanel() {
@@ -19,20 +19,12 @@ export default function AuthBrandPanel() {
     >
       <div className="absolute inset-0 dot-grid pointer-events-none" />
 
-      <CompletionRing
-        percent={100}
-        size={164}
-        thickness={9}
-        label="H"
-        labelSize={46}
-        innerClassName="bg-surface"
-        className="relative z-10 mb-[30px] shadow-[0_0_48px_oklch(76%_0.19_55_/_0.2)] rounded-full"
-      />
+      <Logo variant="icon" className="relative z-10 h-28 mb-4" />
 
       <h2 className="relative z-10 text-[28px] font-bold tracking-tight mb-2.5">
         Hundo
       </h2>
-      <p className="relative z-10 text-[14px] font-semibold text-brand mb-3">
+      <p className="relative z-10 text-[14px] font-semibold text-content-muted mb-3">
         Built for completionists.
       </p>
       <p className="relative z-10 text-[14px] leading-relaxed text-content-subtle text-center max-w-[280px]">
@@ -47,7 +39,7 @@ export default function AuthBrandPanel() {
             style={{ background: `linear-gradient(148deg, ${spine.gradient})` }}
           >
             {spine.done && (
-              <div className="absolute -top-1.5 -right-1.5 w-[15px] h-[15px] rounded-full bg-brand flex items-center justify-center text-[7px] font-bold text-brand-ink">
+              <div className="absolute -top-1.5 -right-1.5 w-[15px] h-[15px] rounded-full bg-status-completed flex items-center justify-center text-[7px] font-bold text-brand-ink">
                 ✓
               </div>
             )}

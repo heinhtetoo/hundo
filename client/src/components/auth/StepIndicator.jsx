@@ -7,7 +7,7 @@ function Check() {
     <svg width="13" height="10" viewBox="0 0 13 10" fill="none">
       <path
         d="M1.5 5L5 8.5L11.5 1.5"
-        stroke="oklch(12% 0.03 55)"
+        stroke="rgb(var(--card))"
         strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -17,28 +17,28 @@ function Check() {
 }
 
 function connectorBg(left, right) {
-  if (left === 'done' && right === 'done') return 'oklch(76% 0.19 55)';
+  if (left === 'done' && right === 'done') return 'rgb(var(--accent))';
   if (left === 'done' && right === 'active')
-    return 'linear-gradient(90deg, oklch(76% 0.19 55), oklch(34% 0.013 265))';
-  return 'oklch(18% 0.022 265)';
+    return 'linear-gradient(90deg, rgb(var(--accent)), rgb(var(--faint)))';
+  return 'rgb(var(--line))';
 }
 
 const CIRCLE = {
   done: 'bg-brand',
   active:
-    'border-2 border-brand bg-brand/10 shadow-[0_0_14px_oklch(76%_0.19_55_/_0.35)]',
-  pending: 'border-2 border-[oklch(20%_0.022_265)]',
+    'border-2 border-brand bg-brand/10 shadow-[0_0_14px_rgb(var(--accent)_/_0.35)]',
+  pending: 'border-2 border-[rgb(var(--line))]',
 };
 
 const NUM = {
   active: 'text-[12px] font-bold text-brand',
-  pending: 'text-[12px] font-medium text-[oklch(34%_0.013_265)]',
+  pending: 'text-[12px] font-medium text-[rgb(var(--faint))]',
 };
 
 const LABEL = {
   done: 'text-brand font-medium',
   active: 'text-brand font-semibold',
-  pending: 'text-[oklch(34%_0.013_265)] font-medium',
+  pending: 'text-[rgb(var(--faint))] font-medium',
 };
 
 export default function StepIndicator({ states }) {

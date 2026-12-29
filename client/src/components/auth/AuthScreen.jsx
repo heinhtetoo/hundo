@@ -3,7 +3,7 @@ export default function AuthScreen({
   className = '',
   maxWidthClass = 'max-w-md',
   gapClass = 'gap-7',
-  glowColor = 'oklch(76% 0.19 55 / 0.07)',
+  glowColor = 'rgb(var(--accent) / 0.07)',
   glowSize = 640,
   decor = null,
 }) {
