@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Aside, Note, TextButton } from '../components/auth/AuthParts.jsx';
-import { AuthPage } from '../components/auth/AuthPage.jsx';
+import { Aside, TextButton } from '../components/auth/AuthParts.jsx';
 import { EmailForm } from '../components/auth/EmailForm.jsx';
+import { Note } from '../components/ui/Note.jsx';
+import { RingPage } from '../components/ui/RingPage.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useResend } from '../hooks/useResend.js';
 
@@ -42,7 +43,7 @@ export function ForgotPasswordPage() {
 
   if (sentTo) {
     return (
-      <AuthPage
+      <RingPage
         title="Check your inbox"
         level={0.5}
         lead={
@@ -54,12 +55,12 @@ export function ForgotPasswordPage() {
         }
       >
         <LinkSent email={sentTo} />
-      </AuthPage>
+      </RingPage>
     );
   }
 
   return (
-    <AuthPage
+    <RingPage
       title="Forgot your password?"
       lead="We’ll email you a link to set a new one."
       level={hasEmail ? 0.25 : 0}
@@ -75,6 +76,6 @@ export function ForgotPasswordPage() {
           Sign in
         </Link>
       </Aside>
-    </AuthPage>
+    </RingPage>
   );
 }

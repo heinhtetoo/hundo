@@ -6,16 +6,17 @@ import { z } from 'zod';
 import {
   Aside,
   DemoNote,
-  Note,
   TextButton,
   WideButton,
 } from '../components/auth/AuthParts.jsx';
-import { AuthPage } from '../components/auth/AuthPage.jsx';
 import { PasswordField, TextField } from '../components/auth/TextField.jsx';
+import { Note } from '../components/ui/Note.jsx';
+import { RingPage } from '../components/ui/RingPage.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useResend } from '../hooks/useResend.js';
 import { describeAuthError } from '../lib/authApi.js';
 import { emailField, isValid } from '../lib/authSchemas.js';
+import { hasDraftFor } from '../lib/entryDraft.js';
 import { recallEmail, rememberEmail } from '../lib/rememberedEmail.js';
 
 const schema = z.object({
@@ -51,8 +52,21 @@ function Unverified({ email }) {
   );
 }
 
+function SessionEnded({ from }) {
+  return (
+    <div role="status" className="mb-6">
+      <Note>
+        <b className="font-semibold text-content">Your session has ended.</b>{' '}
+        {hasDraftFor(from.pathname)
+          ? 'Sign in, and what you were writing will be waiting.'
+          : 'Sign in to carry on where you were.'}
+      </Note>
+    </div>
+  );
+}
+
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, hasSessionEnded } = useAuth();
   const { state } = useLocation();
   const [unverifiedEmail, setUnverifiedEmail] = useState(null);
   const {
@@ -85,12 +99,13 @@ export function LoginPage() {
   }
 
   return (
-    <AuthPage
+    <RingPage
       title="Welcome back."
       tab="Sign in"
       lead="Your pile is where you left it."
       level={(hasEmail ? 0.5 : 0) + (password ? 0.5 : 0)}
     >
+      {hasSessionEnded && state?.from && <SessionEnded from={state.from} />}
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <TextField
           label="Email"
@@ -125,6 +140,6 @@ export function LoginPage() {
           Create account
         </Link>
       </Aside>
-    </AuthPage>
+    </RingPage>
   );
 }

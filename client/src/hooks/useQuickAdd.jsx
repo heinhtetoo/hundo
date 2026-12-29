@@ -1,5 +1,9 @@
-import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import {
+  onlineManager,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { StatusMark } from '../components/ui/StatusMark.jsx';
 import { sendEntry, toNewEntry } from '../lib/entries.js';
@@ -25,7 +29,7 @@ function AddedMessage({ name, onUndo }) {
 
   return (
     <span className="flex items-center gap-3">
-      <span>{name} is in your backlog</span>
+      <span>{name} is in your backlog.</span>
       <button
         type="button"
         onClick={handleClick}
@@ -41,6 +45,7 @@ function AddedMessage({ name, onUndo }) {
 // Adds a game with one click, and offers to take it back.
 export function useQuickAdd(game) {
   const queryClient = useQueryClient();
+  const isHereRef = useRef(true);
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: ['backlog'] });
 
@@ -50,12 +55,27 @@ export function useQuickAdd(game) {
       await sendEntry(`/api/v1/backlog/${entryId}`, 'DELETE');
       toast.success('Removed from backlog');
     } catch {
-      toast.error("The game wasn't removed. Please try again.");
+      toast.error('The game wasn’t removed. Please try again.');
     }
     refresh();
   }
 
+  // An answer can come after you've moved on, and then Undo isn't safe.
+  useEffect(() => {
+    isHereRef.current = true;
+    return () => {
+      isHereRef.current = false;
+    };
+  }, []);
+
   return useMutation({
+    onMutate: () => {
+      if (onlineManager.isOnline()) return;
+      toast(
+        `You’re offline. Hundo will add ${game.name} when you’re back, as long as this page stays open.`,
+        { duration: TIME_TO_UNDO },
+      );
+    },
     mutationFn: () =>
       sendEntry(
         '/api/v1/backlog',
@@ -63,6 +83,10 @@ export function useQuickAdd(game) {
         toNewEntry(game, { status: 'backlog' }),
       ),
     onSuccess: (entry) => {
+      if (!isHereRef.current) {
+        toast.success(`${game.name} is in your backlog.`);
+        return refresh();
+      }
       const toastId = toast(
         (message) => (
           <AddedMessage
@@ -80,10 +104,10 @@ export function useQuickAdd(game) {
     },
     onError: (error) => {
       if (error.code === 'ALREADY_IN_BACKLOG') {
-        toast(`${game.name} is already in your backlog`);
+        toast(`${game.name} is already in your backlog.`);
         refresh();
       } else {
-        toast.error(`${game.name} wasn't added. Please try again.`);
+        toast.error(`${game.name} wasn’t added. Please try again.`);
       }
     },
   });

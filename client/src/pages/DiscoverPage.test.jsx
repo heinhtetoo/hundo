@@ -100,7 +100,7 @@ describe('DiscoverPage', () => {
     renderDiscover();
 
     expect(
-      await screen.findByText("The games didn't load"),
+      await screen.findByText("The games didn’t load"),
     ).toBeInTheDocument();
   });
 
@@ -124,7 +124,7 @@ describe('DiscoverPage', () => {
 
     renderDiscover();
 
-    await screen.findByText("The games didn't load");
+    await screen.findByText("The games didn’t load");
     expect(screen.getByLabelText('Platform')).toHaveDisplayValue('any platform');
   });
 
@@ -142,7 +142,7 @@ describe('DiscoverPage', () => {
 
       renderDiscover();
 
-      await screen.findByText("The games didn't load");
+      await screen.findByText("The games didn’t load");
       await user.selectOptions(
         screen.getByLabelText('Year'),
         targetYear,
@@ -182,7 +182,7 @@ describe('DiscoverPage', () => {
         screen.queryByText('Something went wrong'),
       ).not.toBeInTheDocument();
       expect(
-        screen.getByText("The games didn't load"),
+        screen.getByText("The games didn’t load"),
       ).toBeInTheDocument();
     },
   );
@@ -213,12 +213,12 @@ describe('DiscoverPage', () => {
     });
 
     expect(screen.getByText('Emberwake')).toBeInTheDocument();
-    expect(screen.getByText("The next games didn't load.")).toBeInTheDocument();
+    expect(screen.getByText("The next games didn’t load.")).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Try again' }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText("The games didn't load"),
+      screen.queryByText("The games didn’t load"),
     ).not.toBeInTheDocument();
   });
 
@@ -265,7 +265,7 @@ describe('DiscoverPage', () => {
     renderDiscover();
 
     expect(
-      await screen.findByText("The genre choices didn't load."),
+      await screen.findByText("The genre choices didn’t load."),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('Genre')).not.toBeInTheDocument();
     expect(screen.getByText(/Show me all games on/)).toBeInTheDocument();
@@ -276,7 +276,7 @@ describe('DiscoverPage', () => {
     const server = { platforms: ERROR_502 };
     stubDiscoverFetch(server);
     renderDiscover();
-    const note = await screen.findByText("The platform choices didn't load.");
+    const note = await screen.findByText("The platform choices didn’t load.");
     expect(screen.queryByLabelText('Platform')).not.toBeInTheDocument();
 
     stubDiscoverFetch();
@@ -388,7 +388,7 @@ describe('DiscoverPage', () => {
     renderDiscover();
 
     expect(
-      await screen.findByText("The charts didn't load."),
+      await screen.findByText("The charts didn’t load."),
     ).toBeInTheDocument();
     expect(await screen.findByText('Wren')).toBeInTheDocument();
   });

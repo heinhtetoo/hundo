@@ -19,8 +19,8 @@ export const entrySchema = z.object({
     emptyToNull,
     z
       .number({ invalid_type_error: NOT_A_NUMBER })
-      .min(0, "Hours can't be below 0.")
-      .max(MOST_HOURS, "That's more hours than Hundo can keep.")
+      .min(0, 'Hours can’t be below 0.')
+      .max(MOST_HOURS, 'That’s more hours than Hundo can keep.')
       .refine((hours) => Number.isInteger(hours * 2), {
         message: 'Use whole or half hours, like 12 or 12.5.',
       })

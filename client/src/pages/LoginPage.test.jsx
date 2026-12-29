@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import toast from 'react-hot-toast';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { keepDraft } from '../lib/entryDraft.js';
 import {
   OFFLINE,
   SERVER_DOWN,
@@ -150,5 +151,40 @@ describe('LoginPage', () => {
     expect(await screen.findByLabelText('Email')).toHaveValue(
       'player@example.com',
     );
+  });
+
+  it('says why you are here when your session has ended', async () => {
+    localStorage.setItem('hundo:was-signed-in', 'yes');
+    stubServer();
+
+    renderAuthPage('/games/10');
+
+    expect(
+      await screen.findByText('Your session has ended.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Sign in to carry on where you were.',
+    );
+  });
+
+  it('promises what you were writing only when it was kept', async () => {
+    localStorage.setItem('hundo:was-signed-in', 'yes');
+    keepDraft({ userId: 1, gameId: 10, values: {} });
+    stubServer();
+
+    renderAuthPage('/games/10');
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'what you were writing will be waiting',
+    );
+  });
+
+  it('says nothing about sessions to a new visitor', async () => {
+    stubServer();
+
+    renderAuthPage('/games/10');
+
+    await screen.findByLabelText('Email');
+    expect(screen.queryByText('Your session has ended.')).toBeNull();
   });
 });

@@ -155,7 +155,7 @@ describe('ProfilePage', () => {
     renderProfile();
 
     expect(
-      await screen.findByText("Your numbers didn't load."),
+      await screen.findByText("Your numbers didn’t load."),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^Wren/ })).toBeInTheDocument();
   });
@@ -166,7 +166,7 @@ describe('ProfilePage', () => {
     renderProfile();
 
     expect(
-      await screen.findByText("Your games didn't load."),
+      await screen.findByText("Your games didn’t load."),
     ).toBeInTheDocument();
     expect(screen.getByText('25 hours')).toBeInTheDocument();
   });
@@ -175,7 +175,7 @@ describe('ProfilePage', () => {
     const user = userEvent.setup();
     stubProfileFetch({ stats: ERROR_502, backlog: ERROR_502 });
     renderProfile();
-    const note = await screen.findByText("Your profile didn't load.");
+    const note = await screen.findByText("Your profile didn’t load.");
     expect(screen.getAllByRole('alert')).toHaveLength(1);
 
     stubProfileFetch({ backlog: [200, { entries: [WREN] }] });

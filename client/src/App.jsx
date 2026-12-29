@@ -10,6 +10,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './context/AuthContext.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { GuestOnly } from './components/auth/GuestOnly.jsx';
+import { AnyLayout } from './components/AnyLayout.jsx';
+import { FrameCrash } from './components/FrameCrash.jsx';
 import PublicLayout from './components/PublicLayout.jsx';
 import { AppLayout } from './components/AppLayout.jsx';
 import LandingPage from './pages/LandingPage.jsx';
@@ -22,6 +24,7 @@ import { DiscoverPage } from './pages/DiscoverPage.jsx';
 import { VerifyEmailPage } from './pages/VerifyEmailPage.jsx';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage.jsx';
 import { ResetPasswordPage } from './pages/ResetPasswordPage.jsx';
+import { NotFoundPage } from './pages/NotFoundPage.jsx';
 
 const queryClient = new QueryClient();
 
@@ -44,7 +47,7 @@ function guestOnly(page) {
 
 const router = createBrowserRouter(
   createRoutesFromElements(
-    <Route element={<Root />}>
+    <Route element={<Root />} errorElement={<FrameCrash />}>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={guestOnly(<LoginPage />)} />
@@ -61,7 +64,9 @@ const router = createBrowserRouter(
         <Route path="/discover" element={protect(<DiscoverPage />)} />
       </Route>
 
-      <Route path="*" element={null} />
+      <Route element={<AnyLayout />}>
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
     </Route>,
   ),
 );

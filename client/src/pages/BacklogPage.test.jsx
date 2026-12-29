@@ -77,7 +77,7 @@ describe('BacklogPage', () => {
     renderBacklog();
 
     expect(
-      await screen.findByText("Your backlog didn't load"),
+      await screen.findByText("Your backlog didn’t load"),
     ).toBeInTheDocument();
   });
 
@@ -151,7 +151,7 @@ describe('BacklogPage', () => {
       });
       expect(screen.getByText('Emberwake')).toBeInTheDocument();
       expect(
-        screen.queryByText("Your backlog didn't load"),
+        screen.queryByText("Your backlog didn’t load"),
       ).not.toBeInTheDocument();
     },
   );
@@ -191,7 +191,7 @@ describe('BacklogPage', () => {
       await user.click(screen.getByRole('button', { name: /^Completed/ }));
 
       expect(
-        await screen.findByText("Your backlog didn't load"),
+        await screen.findByText("Your backlog didn’t load"),
       ).toBeInTheDocument();
       expect(screen.queryByText('Emberwake')).not.toBeInTheDocument();
     },

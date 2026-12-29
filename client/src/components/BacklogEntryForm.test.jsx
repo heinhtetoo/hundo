@@ -62,7 +62,7 @@ describe('BacklogEntryForm', () => {
     fireEvent.submit(container.querySelector('form'));
 
     expect(
-      await screen.findByText("Hours can't be below 0."),
+      await screen.findByText("Hours can’t be below 0."),
     ).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
   });
@@ -182,7 +182,7 @@ describe('BacklogEntryForm', () => {
   });
 
   it.each([
-    ['1e9', "That's more hours than Hundo can keep."],
+    ['1e9', "That’s more hours than Hundo can keep."],
     ['12.3', 'Use whole or half hours, like 12 or 12.5.'],
   ])('explains why %s hours cannot be saved', async (hours, message) => {
     const user = userEvent.setup();

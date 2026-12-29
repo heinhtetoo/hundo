@@ -68,7 +68,7 @@ describe('AppLayout error boundary', () => {
   it('keeps the navbar usable when the routed page throws', async () => {
     await renderLayoutAt('/crash');
 
-    expect(screen.getByText('Something went wrong')).toBeInTheDocument();
+    expect(screen.getByText('This page fell over')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Sign out' }),
     ).toBeInTheDocument();
@@ -87,7 +87,7 @@ describe('AppLayout error boundary', () => {
     await user.click(desktopNavbar().getByRole('link', { name: 'Backlog' }));
 
     expect(screen.getByText('Backlog page')).toBeInTheDocument();
-    expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument();
+    expect(screen.queryByText('This page fell over')).not.toBeInTheDocument();
   });
 
   it('leads to the backlog from the fallback link after a crash elsewhere', async () => {
@@ -103,12 +103,12 @@ describe('AppLayout error boundary', () => {
     const user = userEvent.setup();
     backlogShouldThrow = true;
     await renderLayoutAt('/backlog');
-    expect(screen.getByText('Something went wrong')).toBeInTheDocument();
+    expect(screen.getByText('This page fell over')).toBeInTheDocument();
     backlogShouldThrow = false;
 
     await user.click(screen.getByRole('link', { name: 'Back to backlog' }));
 
     expect(screen.getByText('Backlog page')).toBeInTheDocument();
-    expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument();
+    expect(screen.queryByText('This page fell over')).not.toBeInTheDocument();
   });
 });

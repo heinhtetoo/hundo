@@ -6,12 +6,12 @@ import { z } from 'zod';
 import {
   Aside,
   DemoNote,
-  Note,
   TextButton,
   WideButton,
 } from '../components/auth/AuthParts.jsx';
-import { AuthPage } from '../components/auth/AuthPage.jsx';
 import { PasswordField, TextField } from '../components/auth/TextField.jsx';
+import { Note } from '../components/ui/Note.jsx';
+import { RingPage } from '../components/ui/RingPage.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useResend } from '../hooks/useResend.js';
 import { describeAuthError } from '../lib/authApi.js';
@@ -81,7 +81,7 @@ export function RegisterPage() {
 
   if (sent) {
     return (
-      <AuthPage
+      <RingPage
         title="Check your inbox"
         level={0.5}
         lead={
@@ -95,7 +95,7 @@ export function RegisterPage() {
         }
       >
         <CheckInbox {...sent} />
-      </AuthPage>
+      </RingPage>
     );
   }
 
@@ -105,7 +105,7 @@ export function RegisterPage() {
     </Link>
   );
   return (
-    <AuthPage
+    <RingPage
       title="Create account"
       lead="An email and a password, and you can start your pile."
       level={(hasEmail ? 0.25 : 0) + (hasPassword ? 0.25 : 0)}
@@ -138,6 +138,6 @@ export function RegisterPage() {
         </WideButton>
       </form>
       <Aside>Already have an account? {signInLink}</Aside>
-    </AuthPage>
+    </RingPage>
   );
 }

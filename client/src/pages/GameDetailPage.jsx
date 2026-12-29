@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import BacklogEntryForm from '../components/BacklogEntryForm.jsx';
 import {
@@ -21,6 +21,8 @@ import {
 } from '../components/game/GameStates.jsx';
 import { Screenshots } from '../components/game/Screenshots.jsx';
 import { Icon } from '../components/ui/Icon.jsx';
+import { Note } from '../components/ui/Note.jsx';
+import { useEntryDraft } from '../hooks/useEntryDraft.js';
 import { useEntryForm } from '../hooks/useEntryForm.js';
 import {
   useAllEntries,
@@ -34,8 +36,8 @@ import { useUnsavedChanges } from '../hooks/useUnsavedChanges.js';
 import { backlogAddress } from '../lib/backlogAddress.js';
 import { toFormValues } from '../lib/entrySchema.js';
 
-const NOT_SAVED = "Your changes weren't saved. Please try again.";
-const NOT_REMOVED = "The game wasn't removed. Please try again.";
+const NOT_SAVED = 'Your changes weren’t saved. Please try again.';
+const NOT_REMOVED = 'The game wasn’t removed. Please try again.';
 
 // A game you have: your entry leads, like a page in a journal.
 function LogbookLayout({ game, screenshots, entry }) {
@@ -95,10 +97,34 @@ function DiscoveryLayout({ game, screenshots, entry }) {
   );
 }
 
+function EntryNote({ isPaused, isRemoving, isRestored }) {
+  if (isPaused) {
+    return (
+      <Note>
+        <b className="font-semibold text-content">You’re offline.</b> Hundo will{' '}
+        {isRemoving ? 'remove' : 'save'} this when you’re back, as long as this
+        page stays open.
+      </Note>
+    );
+  }
+  if (isRestored) {
+    return (
+      <Note>
+        <b className="font-semibold text-content">
+          This is what you were writing when your session ended.
+        </b>{' '}
+        It isn’t saved yet.
+      </Note>
+    );
+  }
+  return null;
+}
+
 function GameWithEntry({ game, screenshots, entry }) {
   const isWide = useMediaQuery('(min-width: 768px)');
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const form = useEntryForm(entry);
+  const isRestored = useEntryDraft(form, game.id);
   const unsaved = useUnsavedChanges(form.formState.isDirty);
   const { save, remove } = useEntryMutations(game, entry);
 
@@ -133,6 +159,12 @@ function GameWithEntry({ game, screenshots, entry }) {
     else close();
   }
 
+  // On phones the form is in a sheet, so open it when something waits there.
+  useEffect(() => {
+    if (isRestored && !isWide) setIsSheetOpen(true);
+  }, [isRestored, isWide]);
+
+  const isPaused = save.isPaused || remove.isPaused;
   const title = entry ? 'Your entry' : 'Add to your backlog';
   const isInSheet = isSheetOpen || !isWide;
   const fields = (
@@ -144,6 +176,13 @@ function GameWithEntry({ game, screenshots, entry }) {
       onSave={handleSave}
       onRemove={handleRemove}
       isRemoving={remove.isPending}
+      note={
+        <EntryNote
+          isPaused={isPaused}
+          isRemoving={remove.isPaused}
+          isRestored={isRestored}
+        />
+      }
       variant={entry && !isInSheet ? 'log' : 'compact'}
     />
   );
@@ -191,6 +230,7 @@ function GameContent({ rawgId }) {
     if (gameQuery.error.status === 404) return <GameMissing />;
     return (
       <GameNotLoaded
+        error={gameQuery.error}
         onRetry={gameQuery.refetch}
         isRetrying={gameQuery.isFetching}
       />

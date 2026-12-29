@@ -51,7 +51,7 @@ function missingChoices(genres, platforms) {
     platforms.isError && !platforms.data && 'platform',
   ].filter(Boolean);
   if (missing.length === 0) return null;
-  return `The ${missing.join(' and ')} choices didn't load.`;
+  return `The ${missing.join(' and ')} choices didn’t load.`;
 }
 
 export function Sentence({

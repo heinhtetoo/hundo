@@ -1,5 +1,10 @@
 import '@testing-library/jest-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { StrictMode } from 'react';
+import {
+  QueryClient,
+  QueryClientProvider,
+  onlineManager,
+} from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
@@ -9,6 +14,8 @@ import {
   createMemoryRouter,
 } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AuthProvider } from '../context/AuthContext.jsx';
+import { keepDraft } from '../lib/entryDraft.js';
 import { GameDetailPage } from './GameDetailPage.jsx';
 
 const GAME = {
@@ -32,6 +39,8 @@ const ENTRY = {
   notes: 'Stuck on the summit.',
 };
 
+const PLAYER = { id: 7, email: 'player@example.com' };
+
 function response(status, body = {}) {
   return { ok: status < 300, status, json: async () => body };
 }
@@ -47,6 +56,7 @@ function stubServer(overrides = {}) {
     'fetch',
     vi.fn(async (input, options) => {
       const url = String(input);
+      if (url.includes('/auth/me')) return response(200, { user: PLAYER });
       if (url.includes('/screenshots')) return response(200, { screenshots: [] });
       if (url.includes('/games/')) return server.game();
       if (options?.method) return server.change(options);
@@ -65,7 +75,7 @@ function Shell() {
   );
 }
 
-function renderPage() {
+function renderPage(options) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, retryDelay: 0 } },
   });
@@ -83,14 +93,19 @@ function renderPage() {
   );
   render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
     </QueryClientProvider>,
+    options,
   );
 }
 
 describe('GameDetailPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    sessionStorage.clear();
+    onlineManager.setOnline(true);
   });
 
   it('opens the saved entry of a game in the backlog', async () => {
@@ -113,7 +128,7 @@ describe('GameDetailPage', () => {
     renderPage();
 
     expect(
-      await screen.findByText("Your entry didn't load"),
+      await screen.findByText("Your entry didn’t load"),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Add to backlog' }),
@@ -121,8 +136,8 @@ describe('GameDetailPage', () => {
   });
 
   it.each([
-    [404, "This game doesn't exist"],
-    [502, "This game didn't load"],
+    [404, 'This game doesn’t exist'],
+    [502, 'This game didn’t load'],
   ])('explains a %i from the game service', async (status, title) => {
     stubServer({ game: () => response(status) });
 
@@ -172,7 +187,7 @@ describe('GameDetailPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(
-      await screen.findByText("Your changes weren't saved. Please try again."),
+      await screen.findByText("Your changes weren’t saved. Please try again."),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Notes')).toHaveValue(
       'Stuck on the summit. Again.',
@@ -199,5 +214,79 @@ describe('GameDetailPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Notes')).toHaveValue('');
     expect(screen.getByLabelText('Hours played')).toHaveValue(null);
+  });
+
+  it('keeps unsaved changes in the tab when the session ends', async () => {
+    const user = userEvent.setup();
+    stubServer();
+    renderPage();
+    await user.type(await screen.findByLabelText('Notes'), ' Then I won.');
+
+    window.dispatchEvent(new Event('auth:expired'));
+
+    const draft = JSON.parse(sessionStorage.getItem('hundo:draft'));
+    expect(draft).toMatchObject({ userId: PLAYER.id, gameId: GAME.id });
+    expect(draft.values.notes).toBe('Stuck on the summit. Then I won.');
+  });
+
+  it('gives them back after signing in again, still unsaved', async () => {
+    stubServer();
+    keepDraft({
+      userId: PLAYER.id,
+      gameId: GAME.id,
+      values: { status: 'completed', rating: 9, notes: 'Then I won.' },
+    });
+
+    renderPage();
+
+    expect(
+      await screen.findByText(/what you were writing when your session ended/),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Notes')).toHaveValue('Then I won.');
+    expect(sessionStorage.getItem('hundo:draft')).toBeNull();
+  });
+
+  it('survives React running its effects twice', async () => {
+    stubServer();
+    keepDraft({
+      userId: PLAYER.id,
+      gameId: GAME.id,
+      values: { status: 'completed', notes: 'Then I won.' },
+    });
+
+    renderPage({ wrapper: StrictMode });
+
+    await screen.findByText(/when your session ended/);
+    expect(screen.getByLabelText('Notes')).toHaveValue('Then I won.');
+  });
+
+  it('never shows them to somebody else', async () => {
+    stubServer();
+    keepDraft({
+      userId: PLAYER.id + 1,
+      gameId: GAME.id,
+      values: { notes: 'A secret.' },
+    });
+
+    renderPage();
+
+    await waitFor(() =>
+      expect(sessionStorage.getItem('hundo:draft')).toBeNull(),
+    );
+    expect(await screen.findByLabelText('Notes')).toHaveValue(
+      'Stuck on the summit.',
+    );
+  });
+
+  it('says that saving waits while you are offline', async () => {
+    const user = userEvent.setup();
+    stubServer();
+    renderPage();
+    await user.type(await screen.findByLabelText('Notes'), ' Again.');
+    onlineManager.setOnline(false);
+
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText('You’re offline.')).toBeInTheDocument();
   });
 });

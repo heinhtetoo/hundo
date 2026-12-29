@@ -1,22 +1,28 @@
 import { useEffect, useRef } from 'react';
 import { usePageTitle } from '../../hooks/usePageTitle.js';
-import { AuthRing } from './AuthRing.jsx';
+import { PileRing } from './PileRing.jsx';
 
+// Below the words on narrow screens: partly out of view beside a form, or whole
+// when its picture has something to say.
 const RING_BELOW =
-  'mt-auto -mb-[92px] ml-auto -mr-[62px] w-[300px] md:-mb-36 md:-mr-[92px] md:w-[460px] ' +
+  'mt-auto ml-auto w-[300px] -mr-[62px] md:w-[460px] md:-mr-[92px] ' +
   'max-lg:[@media(max-height:639px)]:hidden';
+const PARTLY = '-mb-[92px] md:-mb-36';
+const WHOLE = '-mb-3.5 max-md:-mr-[34px]';
 const RING_BESIDE =
   'lg:absolute lg:-right-[110px] lg:top-1/2 lg:m-0 lg:-translate-y-1/2 ' +
   'lg:w-[min(720px,calc(100vw-560px))]';
 
-// The frame of every login page: words and form on the left, the ring beside
-// them, or below them on narrow screens.
-export function AuthPage({
+// Words on the left and a large ring beside them, for pages that stand alone:
+// the login pages, and the ones that say what went wrong.
+export function RingPage({
   title,
   tab = title.replace(/[.?]$/, ''),
   lead,
-  level = 0,
+  picture,
+  level,
   isBroken,
+  isPictureWhole = false,
   children,
 }) {
   const headingRef = useRef(null);
@@ -46,10 +52,13 @@ export function AuthPage({
           </p>
           {children}
         </div>
-        <AuthRing
+        <PileRing
+          picture={picture}
           level={level}
           isBroken={isBroken}
-          className={`pointer-events-none shrink-0 ${RING_BELOW} ${RING_BESIDE}`}
+          className={`pointer-events-none shrink-0 ${RING_BELOW} ${
+            isPictureWhole ? WHOLE : PARTLY
+          } ${RING_BESIDE}`}
         />
       </div>
     </div>

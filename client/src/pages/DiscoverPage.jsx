@@ -37,7 +37,7 @@ function MoreGames({ browse }) {
   return (
     <div className="flex flex-col items-center gap-3 pt-9">
       {isFetchNextPageError && !isFetchingNextPage && (
-        <p role="alert">The next games didn&apos;t load.</p>
+        <p role="alert">The next games didn’t load.</p>
       )}
       <Button
         variant="outline"
@@ -61,7 +61,11 @@ function Results({ browse, owned, filters, onClear }) {
   }
   if (browse.isError && !browse.data) {
     return (
-      <GamesNotLoaded onRetry={browse.refetch} isRetrying={browse.isFetching} />
+      <GamesNotLoaded
+        error={browse.error}
+        onRetry={browse.refetch}
+        isRetrying={browse.isFetching}
+      />
     );
   }
   if (games.length === 0) {
@@ -94,7 +98,11 @@ function WholeChart({ list, query, owned, backTo }) {
       <p className="mb-6 mt-1.5 text-content-muted md:mb-8">{list.about}</p>
       {query.isLoading && <GridSkeleton />}
       {query.isError && !query.data && (
-        <GamesNotLoaded onRetry={query.refetch} isRetrying={query.isFetching} />
+        <GamesNotLoaded
+          error={query.error}
+          onRetry={query.refetch}
+          isRetrying={query.isFetching}
+        />
       )}
       <DiscoverGrid games={games} owned={owned} ranked />
     </div>

@@ -1,11 +1,12 @@
+import { whoIsSilent } from '../../lib/request.js';
 import Button from '../ui/Button.jsx';
 import { BROKEN_RING, Message } from '../ui/Message.jsx';
 
-export function GamesNotLoaded({ onRetry, isRetrying }) {
+export function GamesNotLoaded({ error, onRetry, isRetrying }) {
   return (
     <div role="alert">
       <Message
-        title="The games didn't load"
+        title="The games didn’t load"
         titleAs="h2"
         ring={BROKEN_RING}
         action={
@@ -14,7 +15,7 @@ export function GamesNotLoaded({ onRetry, isRetrying }) {
           </Button>
         }
       >
-        The game catalogue isn&apos;t answering. Your backlog is safe.
+        {whoIsSilent(error)} Your backlog is safe.
       </Message>
     </div>
   );

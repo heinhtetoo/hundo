@@ -3,9 +3,10 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
-import { Aside, Note, WideButton } from '../components/auth/AuthParts.jsx';
-import { AuthPage } from '../components/auth/AuthPage.jsx';
+import { Aside, WideButton } from '../components/auth/AuthParts.jsx';
 import { PasswordField } from '../components/auth/TextField.jsx';
+import { Note } from '../components/ui/Note.jsx';
+import { RingPage } from '../components/ui/RingPage.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { describeAuthError } from '../lib/authApi.js';
 import { newPasswordField } from '../lib/authSchemas.js';
@@ -69,7 +70,7 @@ export function ResetPasswordPage() {
 
   if (step === 'done') {
     return (
-      <AuthPage
+      <RingPage
         title="Your new password is set."
         lead="Sign in with it here. Other devices are signed out within 15 minutes."
         level={1}
@@ -77,12 +78,12 @@ export function ResetPasswordPage() {
         <WideButton as={Link} to="/login">
           Sign in
         </WideButton>
-      </AuthPage>
+      </RingPage>
     );
   }
   if (!token || step === 'expired') {
     return (
-      <AuthPage
+      <RingPage
         title={
           token
             ? 'This link doesn’t work any more'
@@ -98,11 +99,11 @@ export function ResetPasswordPage() {
         <WideButton as={Link} to="/forgot-password">
           Get a new link
         </WideButton>
-      </AuthPage>
+      </RingPage>
     );
   }
   return (
-    <AuthPage
+    <RingPage
       title="Set a new password"
       lead="You’ll use it to sign in from now on."
       level={0.5}
@@ -118,6 +119,6 @@ export function ResetPasswordPage() {
           Sign in
         </Link>
       </Aside>
-    </AuthPage>
+    </RingPage>
   );
 }

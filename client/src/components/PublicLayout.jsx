@@ -1,6 +1,9 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { START_PAGE } from './CrashPage.jsx';
+import { ErrorBoundary } from './ErrorBoundary.jsx';
 import { SiteCredit } from './SiteCredit.jsx';
+import { SlowStart } from './SlowStart.jsx';
 import Logo from './ui/Logo.jsx';
 
 const TEXT_LINK =
@@ -49,16 +52,20 @@ const GUEST_PAGES = ['/', '/login', '/register'];
 
 export default function PublicLayout() {
   const { pathname } = useLocation();
-  const { isProbablySignedIn } = useAuth();
+  const { isAuthenticated, isProbablySignedIn } = useAuth();
 
   // Signed-in people pass through here on their way to the backlog.
-  if (isProbablySignedIn && GUEST_PAGES.includes(pathname)) return <Outlet />;
+  if (isProbablySignedIn && GUEST_PAGES.includes(pathname)) {
+    return isAuthenticated ? <Outlet /> : <SlowStart />;
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
       <PublicBar pathname={pathname} />
       <main className="flex flex-1 flex-col">
-        <Outlet />
+        <ErrorBoundary resetKey={pathname} wayOut={START_PAGE}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
       <SiteCredit />
     </div>

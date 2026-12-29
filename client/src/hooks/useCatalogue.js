@@ -3,17 +3,11 @@ import {
   useInfiniteQuery,
   useQuery,
 } from '@tanstack/react-query';
-import { apiFetch } from '../lib/api.js';
 import { CHARTS } from '../lib/catalogue.js';
+import { read } from '../lib/request.js';
 
 const ONE_DAY = 24 * 60 * 60 * 1000;
 const TEN_MINUTES = 10 * 60 * 1000;
-
-async function read(path) {
-  const res = await apiFetch(path);
-  if (!res.ok) throw new Error(`Failed to load ${path}`);
-  return res.json();
-}
 
 export function useGenres() {
   return useQuery({

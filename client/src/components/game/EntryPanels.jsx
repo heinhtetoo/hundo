@@ -98,7 +98,7 @@ export function LeaveQuestion({ gameName, onStay, onLeave }) {
     >
       <h2 className="text-[25px] leading-tight">Leave without saving?</h2>
       <p className="mb-5 mt-2 text-content-muted">
-        Your changes to {gameName} haven&apos;t been saved.
+        Your changes to {gameName} haven’t been saved.
       </p>
       <div className="flex gap-2.5">
         <Button onClick={onStay} autoFocus>
@@ -122,9 +122,9 @@ export function EntryNotLoaded({ isLoading, isRetrying, onRetry }) {
   }
   return (
     <section role="alert" className={`${PANEL} p-6`}>
-      <h2 className="text-[25px] leading-tight">Your entry didn&apos;t load</h2>
+      <h2 className="text-[25px] leading-tight">Your entry didn’t load</h2>
       <p className="mb-4 mt-1.5 text-content-muted">
-        We can&apos;t tell yet whether this game is in your backlog.
+        We can’t tell yet whether this game is in your backlog.
       </p>
       <Button variant="outline" onClick={onRetry} disabled={isRetrying}>
         {isRetrying ? 'Trying again…' : 'Try again'}

@@ -34,6 +34,7 @@ export default function BacklogEntryForm({
   onSave,
   onRemove,
   isRemoving = false,
+  note,
   variant = 'compact',
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -100,6 +101,9 @@ export default function BacklogEntryForm({
       />
 
       <FieldError id="entry-error">{errors.root?.message}</FieldError>
+      <div role="status" className="[&>*]:mb-0 empty:hidden">
+        {note}
+      </div>
 
       {confirming ? (
         <RemoveQuestion

@@ -69,7 +69,7 @@ function Failed({ what, queries }) {
 function Marks({ entries }) {
   if (entries.data) return <GameMarks entries={entries.data} />;
   if (entries.isLoading) return <MarksSkeleton />;
-  return <Failed what="Your games didn't load." queries={[entries]} />;
+  return <Failed what="Your games didn’t load." queries={[entries]} />;
 }
 
 function Favourites({ stats, entries }) {
@@ -135,12 +135,12 @@ export function ProfilePage() {
       </h1>
       {hasNothing && (
         <Failed
-          what="Your profile didn't load."
+          what="Your profile didn’t load."
           queries={[statsQuery, entries]}
         />
       )}
       {hasNoStats && !hasNothing && (
-        <Failed what="Your numbers didn't load." queries={[statsQuery]} />
+        <Failed what="Your numbers didn’t load." queries={[statsQuery]} />
       )}
       {statsQuery.isLoading && <LetterSkeleton />}
       {(stats || hasNoStats) && !hasNothing && (

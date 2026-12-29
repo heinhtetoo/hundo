@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { describeAuthError } from '../../lib/authApi.js';
 import { emailField, isValid } from '../../lib/authSchemas.js';
 import { recallEmail, rememberEmail } from '../../lib/rememberedEmail.js';
-import { Note, WideButton } from './AuthParts.jsx';
+import { Note } from '../ui/Note.jsx';
+import { WideButton } from './AuthParts.jsx';
 import { TextField } from './TextField.jsx';
 
 const schema = z.object({ email: emailField });

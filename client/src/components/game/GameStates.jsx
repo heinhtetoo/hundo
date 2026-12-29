@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom';
 import { backlogAddress } from '../../lib/backlogAddress.js';
+import { whoIsSilent } from '../../lib/request.js';
 import Button from '../ui/Button.jsx';
 import { BROKEN_RING, Message } from '../ui/Message.jsx';
 
 export function GameMissing() {
   return (
     <Message
-      title="This game doesn't exist"
+      title="This game doesn’t exist"
       ring={BROKEN_RING}
       action={
         <Button as={Link} to={backlogAddress()} variant="outline">
@@ -19,11 +20,11 @@ export function GameMissing() {
   );
 }
 
-export function GameNotLoaded({ isRetrying, onRetry }) {
+export function GameNotLoaded({ error, isRetrying, onRetry }) {
   return (
     <div role="alert">
       <Message
-        title="This game didn't load"
+        title="This game didn’t load"
         ring={BROKEN_RING}
         action={
           <Button variant="outline" onClick={onRetry} disabled={isRetrying}>
@@ -31,7 +32,7 @@ export function GameNotLoaded({ isRetrying, onRetry }) {
           </Button>
         }
       >
-        The game catalogue isn&apos;t answering. Your backlog is safe.
+        {whoIsSilent(error)} Your backlog is safe.
       </Message>
     </div>
   );

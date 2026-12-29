@@ -2,21 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiFetch } from '../lib/api.js';
 import { sendEntry, toNewEntry } from '../lib/entries.js';
+import { read } from '../lib/request.js';
 
 const RETRIES = 3;
 
 export function useGame(rawgId) {
   return useQuery({
     queryKey: ['game', rawgId],
-    queryFn: async () => {
-      const res = await apiFetch(`/api/v1/games/${rawgId}`);
-      if (!res.ok) {
-        const error = new Error('Failed to load game');
-        error.status = res.status;
-        throw error;
-      }
-      return res.json();
-    },
+    queryFn: () => read(`/api/v1/games/${rawgId}`),
     retry: (failures, error) => error.status !== 404 && failures < RETRIES,
   });
 }

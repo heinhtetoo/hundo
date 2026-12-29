@@ -92,7 +92,7 @@ export function Charts({ query, active, onChange, addressWith, owned }) {
   if (!query.data) {
     return (
       <NotLoaded
-        what="The charts didn't load."
+        what="The charts didn’t load."
         onRetry={query.refetch}
         isRetrying={query.isFetching}
         className="mb-9 lg:mb-14"

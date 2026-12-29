@@ -1,17 +1,30 @@
-import { createContext, useContext, useState, useEffect, useRef } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiFetch } from '../lib/api.js';
 import { postAuth } from '../lib/authApi.js';
+import { clearDraft } from '../lib/entryDraft.js';
 import { rememberSignedIn, wasSignedIn } from '../lib/sessionHint.js';
+
+const STILL_SIGNED_IN =
+  'You’re still signed in. Hundo isn’t answering, so please try again.';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isUnreachable, setIsUnreachable] = useState(false);
   const [wasSignedInBefore] = useState(wasSignedIn);
   const [hasSignedOut, setHasSignedOut] = useState(false);
+  const [hasSessionEnded, setHasSessionEnded] = useState(false);
   const queryClient = useQueryClient();
   const userRef = useRef(null);
 
@@ -20,33 +33,44 @@ export function AuthProvider({ children }) {
   }, [user]);
 
   useEffect(() => {
-    if (!isLoading) rememberSignedIn(user !== null);
-  }, [user, isLoading]);
+    if (!isLoading && !isUnreachable) rememberSignedIn(user !== null);
+  }, [user, isLoading, isUnreachable]);
 
-  useEffect(() => {
-    apiFetch('/api/v1/auth/me')
-      .then(res => (res.ok ? res.json() : null))
-      .then(data => setUser(data?.user ?? null))
-      .catch(() => setUser(null))
-      .finally(() => setIsLoading(false));
+  // Being signed out and not being able to ask are two different answers.
+  const checkSession = useCallback(async () => {
+    try {
+      const res = await apiFetch('/api/v1/auth/me');
+      if (res.status >= 500) throw new Error('The server is unreachable');
+      const data = res.ok ? await res.json() : null;
+      setUser(data?.user ?? null);
+      setIsUnreachable(false);
+    } catch {
+      setIsUnreachable(true);
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
   useEffect(() => {
-    function onExpired() {
-      const hadUser = userRef.current !== null;
+    checkSession();
+  }, [checkSession]);
+
+  useEffect(() => {
+    function handleExpired() {
+      if (userRef.current !== null || wasSignedInBefore) {
+        setHasSessionEnded(true);
+      }
       setUser(null);
       queryClient.clear();
-      if (hadUser) {
-        toast.error('Session expired — please sign in again');
-      }
     }
-    window.addEventListener('auth:expired', onExpired);
-    return () => window.removeEventListener('auth:expired', onExpired);
-  }, [queryClient]);
+    window.addEventListener('auth:expired', handleExpired);
+    return () => window.removeEventListener('auth:expired', handleExpired);
+  }, [queryClient, wasSignedInBefore]);
 
   async function login(email, password) {
     const data = await postAuth('login', { email, password });
     setHasSignedOut(false);
+    setHasSessionEnded(false);
     setUser(data.user);
     return data.user;
   }
@@ -74,8 +98,16 @@ export function AuthProvider({ children }) {
   }
 
   async function logout() {
-    await apiFetch('/api/v1/auth/logout', { method: 'POST' });
+    try {
+      const res = await apiFetch('/api/v1/auth/logout', { method: 'POST' });
+      if (!res.ok) throw new Error('Signing out was refused');
+    } catch {
+      toast.error(STILL_SIGNED_IN);
+      return;
+    }
+    clearDraft();
     setHasSignedOut(true);
+    setHasSessionEnded(false);
     setUser(null);
     queryClient.clear();
   }
@@ -87,7 +119,10 @@ export function AuthProvider({ children }) {
         isLoading,
         isAuthenticated: !!user,
         isProbablySignedIn: !!user || (isLoading && wasSignedInBefore),
+        isUnreachable,
         hasSignedOut,
+        hasSessionEnded,
+        checkSession,
         login,
         register,
         logout,

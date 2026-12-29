@@ -47,7 +47,7 @@ describe('ErrorBoundary', () => {
       }),
     );
 
-    expect(screen.getByText('Something went wrong')).toBeInTheDocument();
+    expect(screen.getByText('This page fell over')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Back to backlog' }),
     ).toHaveAttribute('href', '/backlog');
@@ -58,7 +58,7 @@ describe('ErrorBoundary', () => {
     render(renderBoundary({ resetKey: '/a', children: <Healthy /> }));
 
     expect(screen.getByText('Healthy page')).toBeInTheDocument();
-    expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument();
+    expect(screen.queryByText('This page fell over')).not.toBeInTheDocument();
   });
 
   it('logs the labelled error instance to console.error', () => {
@@ -85,7 +85,7 @@ describe('ErrorBoundary', () => {
     rerender(renderBoundary({ resetKey: '/b', children: <Healthy /> }));
 
     expect(screen.getByText('Healthy page')).toBeInTheDocument();
-    expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument();
+    expect(screen.queryByText('This page fell over')).not.toBeInTheDocument();
   });
 
   it('keeps the fallback when resetKey is unchanged on re-render', () => {
@@ -98,20 +98,20 @@ describe('ErrorBoundary', () => {
 
     rerender(renderBoundary({ resetKey: '/a', children: <Healthy /> }));
 
-    expect(screen.getByText('Something went wrong')).toBeInTheDocument();
+    expect(screen.getByText('This page fell over')).toBeInTheDocument();
     expect(screen.queryByText('Healthy page')).not.toBeInTheDocument();
   });
 
   it('renders the fallback when a child throws 0', () => {
     render(renderBoundary({ resetKey: '/a', children: <Bomb error={0} /> }));
 
-    expect(screen.getByText('Something went wrong')).toBeInTheDocument();
+    expect(screen.getByText('This page fell over')).toBeInTheDocument();
   });
 
   it('renders the fallback when a child throws an empty string', () => {
     render(renderBoundary({ resetKey: '/a', children: <Bomb error={''} /> }));
 
-    expect(screen.getByText('Something went wrong')).toBeInTheDocument();
+    expect(screen.getByText('This page fell over')).toBeInTheDocument();
   });
 
   it('clears the fallback on a new resetKey after a child throws 0', () => {
@@ -122,7 +122,7 @@ describe('ErrorBoundary', () => {
     rerender(renderBoundary({ resetKey: '/b', children: <Healthy /> }));
 
     expect(screen.getByText('Healthy page')).toBeInTheDocument();
-    expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument();
+    expect(screen.queryByText('This page fell over')).not.toBeInTheDocument();
   });
 
   it(
@@ -138,7 +138,7 @@ describe('ErrorBoundary', () => {
 
       expect(screen.getByText('Healthy page')).toBeInTheDocument();
       expect(
-        screen.queryByText('Something went wrong'),
+        screen.queryByText('This page fell over'),
       ).not.toBeInTheDocument();
     },
   );

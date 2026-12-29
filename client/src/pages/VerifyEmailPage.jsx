@@ -2,8 +2,8 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Aside, DemoNote, WideButton } from '../components/auth/AuthParts.jsx';
-import { AuthPage } from '../components/auth/AuthPage.jsx';
 import { EmailForm } from '../components/auth/EmailForm.jsx';
+import { RingPage } from '../components/ui/RingPage.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const BAD_LINK = ['INVALID_TOKEN', 'VALIDATION_ERROR'];
@@ -52,7 +52,7 @@ function VerifyLink({ token }) {
 
   if (step === 'verified') {
     return (
-      <AuthPage
+      <RingPage
         title="You’re all set."
         lead="Your email is verified. Sign in and start your pile."
         level={1}
@@ -60,12 +60,12 @@ function VerifyLink({ token }) {
         <WideButton as={Link} to="/login">
           Sign in
         </WideButton>
-      </AuthPage>
+      </RingPage>
     );
   }
   if (step === 'expired') {
     return (
-      <AuthPage
+      <RingPage
         title="This link doesn’t work any more"
         lead={
           <>
@@ -76,13 +76,13 @@ function VerifyLink({ token }) {
         isBroken
       >
         <NewLinkForm />
-      </AuthPage>
+      </RingPage>
     );
   }
   if (step === 'failed' || step === 'waiting') {
     const isWaiting = step === 'waiting';
     return (
-      <AuthPage
+      <RingPage
         title={isWaiting ? 'Too many tries' : 'Hundo isn’t answering'}
         lead={
           isWaiting
@@ -92,12 +92,12 @@ function VerifyLink({ token }) {
         isBroken
       >
         <WideButton onClick={handleVerify}>Try again</WideButton>
-      </AuthPage>
+      </RingPage>
     );
   }
   const isChecking = step === 'checking';
   return (
-    <AuthPage
+    <RingPage
       title="Verify your email"
       lead="One press, and your account is ready."
       level={0.5}
@@ -106,7 +106,7 @@ function VerifyLink({ token }) {
         {isChecking ? 'Verifying…' : 'Verify my email'}
       </WideButton>
       <Aside>The link works for 24 hours.</Aside>
-    </AuthPage>
+    </RingPage>
   );
 }
 
@@ -116,12 +116,12 @@ export function VerifyEmailPage() {
 
   if (token) return <VerifyLink key={token} token={token} />;
   return (
-    <AuthPage
+    <RingPage
       title="Part of the link is missing"
       lead="Open it again from the email, or copy the whole address. You can also ask for a new link here."
       isBroken
     >
       <NewLinkForm />
-    </AuthPage>
+    </RingPage>
   );
 }

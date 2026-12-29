@@ -21,7 +21,7 @@ export function EmptyBacklog() {
       ring={WHOLE_RING}
       action={<AddGameButton />}
     >
-      Add a game you own, or one you&apos;re thinking about. You can sort out
+      Add a game you own, or one you’re thinking about. You can sort out
       the rest later.
     </Message>
   );
@@ -31,7 +31,7 @@ export function BacklogError({ onRetry, isRetrying, titleAs }) {
   return (
     <div role="alert">
       <Message
-        title="Your backlog didn't load"
+        title="Your backlog didn’t load"
         titleAs={titleAs}
         ring={BROKEN_RING}
         action={
@@ -40,7 +40,7 @@ export function BacklogError({ onRetry, isRetrying, titleAs }) {
           </Button>
         }
       >
-        Your games are safe. This is usually a short connection problem.
+        Hundo isn’t answering. Your games are safe.
       </Message>
     </div>
   );
@@ -62,7 +62,7 @@ export function NoMatches({ search, status }) {
       <p className="mb-5 mt-1.5 text-content-muted">
         {status
           ? `Nothing marked ${STATUS_LABEL[status]} has that in its title.`
-          : "It's not in your backlog yet."}
+          : 'It’s not in your backlog yet.'}
       </p>
       <Button variant="outline" onClick={() => openGameSearch(term)}>
         Search all games
