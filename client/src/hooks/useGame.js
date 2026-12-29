@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiFetch } from '../lib/api.js';
+import { sendEntry, toNewEntry } from '../lib/entries.js';
 
 const RETRIES = 3;
 
@@ -45,33 +46,6 @@ export function useAllEntries() {
   });
 }
 
-async function send(path, method, body) {
-  const res = await apiFetch(path, {
-    method,
-    ...(body && {
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    }),
-  });
-  if (res.ok) return;
-  const data = await res.json().catch(() => null);
-  const error = new Error(data?.error?.message ?? 'Request failed');
-  error.code = data?.error?.code;
-  throw error;
-}
-
-function newEntry(game, values) {
-  return {
-    rawgId: game.id,
-    title: game.name,
-    coverImageUrl: game.background_image,
-    genres: game.genres,
-    platforms: game.platforms,
-    releaseYear: game.released ? new Date(game.released).getFullYear() : null,
-    ...values,
-  };
-}
-
 // Each mutation finishes only once the backlog has been read again.
 export function useEntryMutations(game, entry) {
   const queryClient = useQueryClient();
@@ -85,15 +59,16 @@ export function useEntryMutations(game, entry) {
 
   const add = useMutation({
     mutationFn: (values) =>
-      send('/api/v1/backlog', 'POST', newEntry(game, values)),
+      sendEntry('/api/v1/backlog', 'POST', toNewEntry(game, values)),
     onSuccess: finishWith('Added to backlog'),
   });
   const update = useMutation({
-    mutationFn: (values) => send(`/api/v1/backlog/${entry.id}`, 'PUT', values),
+    mutationFn: (values) =>
+      sendEntry(`/api/v1/backlog/${entry.id}`, 'PUT', values),
     onSuccess: finishWith('Entry saved'),
   });
   const remove = useMutation({
-    mutationFn: () => send(`/api/v1/backlog/${entry.id}`, 'DELETE'),
+    mutationFn: () => sendEntry(`/api/v1/backlog/${entry.id}`, 'DELETE'),
     onSuccess: finishWith('Removed from backlog'),
   });
 

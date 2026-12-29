@@ -12,12 +12,12 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       containerStyle={{ bottom: 'var(--toast-bottom)' }}
       toastOptions={{
         style: {
-          background: 'rgb(var(--card))',
+          background: 'rgb(var(--raised))',
           color: 'rgb(var(--text))',
-          border: '1px solid rgb(var(--line))',
+          border: '1px solid rgb(var(--control))',
           borderRadius: '12px',
           fontFamily: "'Figtree', system-ui, sans-serif",
-          fontSize: '14px',
+          fontSize: '15px',
         },
         success: {
           iconTheme: {
