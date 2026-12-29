@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { useEntryForm } from '../hooks/useEntryForm.js';
 import BacklogEntryForm from './BacklogEntryForm.jsx';
 
 const baseEntry = {
@@ -10,6 +11,11 @@ const baseEntry = {
   notes: 'On chapter three.',
 };
 
+function EntryForm(props) {
+  const form = useEntryForm(props.entry);
+  return <BacklogEntryForm form={form} {...props} />;
+}
+
 function submitButton() {
   return screen.getByRole('button', { name: /add to backlog|save changes/i });
 }
@@ -18,7 +24,7 @@ describe('BacklogEntryForm', () => {
   it('submits null rating and null hoursPlayed when both are left empty', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
-    render(<BacklogEntryForm onSave={onSave} />);
+    render(<EntryForm onSave={onSave} />);
 
     await user.click(submitButton());
 
@@ -32,32 +38,31 @@ describe('BacklogEntryForm', () => {
   it('rejects notes over 2000 characters and never calls onSave', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
-    render(<BacklogEntryForm onSave={onSave} />);
+    render(<EntryForm onSave={onSave} />);
 
-    const notes = screen.getByPlaceholderText('Your thoughts…');
+    const notes = screen.getByLabelText('Notes');
     await user.click(notes);
     await user.paste('a'.repeat(2001));
     await user.click(submitButton());
 
     expect(
-      await screen.findByText(/at most 2000 character/i),
+      await screen.findByText(
+        'Notes can be up to 2,000 characters. Take out 1 to save.',
+      ),
     ).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
   });
 
   it('rejects negative hours and never calls onSave', async () => {
     const onSave = vi.fn();
-    const { container } = render(<BacklogEntryForm onSave={onSave} />);
+    const { container } = render(<EntryForm onSave={onSave} />);
 
-    const hours = screen.getByPlaceholderText('—');
+    const hours = screen.getByLabelText('Hours played');
     fireEvent.change(hours, { target: { value: '-5' } });
-    // fireEvent.submit dispatches the submit event directly, bypassing the
-    // native min="0" constraint check a real click would trigger first, so
-    // this exercises the zod validation path the falsifier targets.
     fireEvent.submit(container.querySelector('form'));
 
     expect(
-      await screen.findByText(/greater than or equal to 0/i),
+      await screen.findByText("Hours can't be below 0."),
     ).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
   });
@@ -65,9 +70,9 @@ describe('BacklogEntryForm', () => {
   it('submits the status selected via the status buttons', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
-    render(<BacklogEntryForm onSave={onSave} />);
+    render(<EntryForm onSave={onSave} />);
 
-    await user.click(screen.getByRole('button', { name: 'completed' }));
+    await user.click(screen.getByRole('button', { name: 'Completed' }));
     await user.click(submitButton());
 
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
@@ -81,12 +86,12 @@ describe('BacklogEntryForm', () => {
     const user = userEvent.setup();
     const onRemove = vi.fn();
     render(
-      <BacklogEntryForm entry={baseEntry} onSave={vi.fn()} onRemove={onRemove} />,
+      <EntryForm entry={baseEntry} onSave={vi.fn()} onRemove={onRemove} />,
     );
 
     await user.click(screen.getByRole('button', { name: 'Remove' }));
 
-    expect(screen.getByText('Remove this entry?')).toBeInTheDocument();
+    expect(screen.getByText(/^Remove this game from your backlog\?/)).toBeInTheDocument();
     expect(onRemove).not.toHaveBeenCalled();
   });
 
@@ -94,11 +99,11 @@ describe('BacklogEntryForm', () => {
     const user = userEvent.setup();
     const onRemove = vi.fn();
     render(
-      <BacklogEntryForm entry={baseEntry} onSave={vi.fn()} onRemove={onRemove} />,
+      <EntryForm entry={baseEntry} onSave={vi.fn()} onRemove={onRemove} />,
     );
 
     await user.click(screen.getByRole('button', { name: 'Remove' }));
-    await user.click(screen.getByRole('button', { name: 'Yes, remove' }));
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
 
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
@@ -107,11 +112,11 @@ describe('BacklogEntryForm', () => {
     const user = userEvent.setup();
     const onRemove = vi.fn();
     render(
-      <BacklogEntryForm entry={baseEntry} onSave={vi.fn()} onRemove={onRemove} />,
+      <EntryForm entry={baseEntry} onSave={vi.fn()} onRemove={onRemove} />,
     );
 
     await user.click(screen.getByRole('button', { name: 'Remove' }));
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Keep it' }));
 
     expect(onRemove).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
@@ -119,7 +124,7 @@ describe('BacklogEntryForm', () => {
   });
 
   it('labels the form for creation with no entry and for editing with one', () => {
-    const { rerender } = render(<BacklogEntryForm onSave={vi.fn()} />);
+    const { rerender } = render(<EntryForm onSave={vi.fn()} />);
 
     expect(
       screen.getByRole('button', { name: 'Add to backlog' }),
@@ -128,7 +133,7 @@ describe('BacklogEntryForm', () => {
       screen.queryByRole('button', { name: 'Remove' }),
     ).not.toBeInTheDocument();
 
-    rerender(<BacklogEntryForm entry={baseEntry} onSave={vi.fn()} onRemove={vi.fn()} />);
+    rerender(<EntryForm entry={baseEntry} onSave={vi.fn()} onRemove={vi.fn()} />);
 
     expect(
       screen.getByRole('button', { name: 'Save changes' }),
@@ -144,35 +149,72 @@ describe('BacklogEntryForm', () => {
       notes: 'Finished it.',
     };
     const { rerender } = render(
-      <BacklogEntryForm entry={baseEntry} onSave={vi.fn()} onRemove={vi.fn()} />,
+      <EntryForm entry={baseEntry} onSave={vi.fn()} onRemove={vi.fn()} />,
     );
 
     rerender(
-      <BacklogEntryForm entry={otherEntry} onSave={vi.fn()} onRemove={vi.fn()} />,
+      <EntryForm entry={otherEntry} onSave={vi.fn()} onRemove={vi.fn()} />,
     );
 
-    expect(screen.getByPlaceholderText('—')).toHaveValue(20);
-    expect(screen.getByPlaceholderText('Your thoughts…')).toHaveValue(
+    expect(screen.getByLabelText('Hours played')).toHaveValue(20);
+    expect(screen.getByLabelText('Notes')).toHaveValue(
       'Finished it.',
     );
     expect(screen.getByText('9')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'completed' }).className,
-    ).toMatch(/text-brand/);
+      screen.getByRole('button', { name: 'Completed' }),
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('shows the hours-vs-average delta once an average exists', async () => {
     const user = userEvent.setup();
-    render(<BacklogEntryForm onSave={vi.fn()} avgPlaytime={10} />);
+    render(<EntryForm onSave={vi.fn()} avgPlaytime={10} />);
 
-    await user.type(screen.getByPlaceholderText('—'), '12');
+    await user.type(screen.getByLabelText('Hours played'), '12');
 
-    expect(await screen.findByText(/\+2h vs avg/)).toBeInTheDocument();
+    expect(await screen.findByText('2 h more than the average of 10 h')).toBeInTheDocument();
   });
 
   it('renders no average line when avgPlaytime is 0', () => {
-    render(<BacklogEntryForm onSave={vi.fn()} avgPlaytime={0} />);
+    render(<EntryForm onSave={vi.fn()} avgPlaytime={0} />);
 
-    expect(screen.queryByText(/Avg for this game/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/average|Most people/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['1e9', "That's more hours than Hundo can keep."],
+    ['12.3', 'Use whole or half hours, like 12 or 12.5.'],
+  ])('explains why %s hours cannot be saved', async (hours, message) => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    render(<EntryForm onSave={onSave} />);
+
+    fireEvent.change(screen.getByLabelText('Hours played'), {
+      target: { value: hours },
+    });
+    await user.click(submitButton());
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('keeps unsaved changes when a newer copy of the entry arrives', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <EntryForm entry={baseEntry} onSave={vi.fn()} onRemove={vi.fn()} />,
+    );
+    await user.type(screen.getByLabelText('Notes'), ' And four.');
+
+    rerender(
+      <EntryForm
+        entry={{ ...baseEntry, rating: 7 }}
+        onSave={vi.fn()}
+        onRemove={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText('Notes')).toHaveValue(
+      'On chapter three. And four.',
+    );
   });
 });

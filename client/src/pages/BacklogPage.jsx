@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   PileAndShelves,
   StatusSections,
@@ -19,6 +20,7 @@ import { BacklogToolbar } from '../components/backlog/BacklogToolbar.jsx';
 import { NowPlaying } from '../components/backlog/NowPlaying.jsx';
 import { EVERYTHING, useBacklog, useStats } from '../hooks/useBacklog.js';
 import { useBacklogFilters } from '../hooks/useBacklogFilters.js';
+import { rememberBacklogSearch } from '../lib/backlogAddress.js';
 
 function Results({ query, filters, summary, onShowAll }) {
   const { data, isLoading, isError, isFetching, refetch } = query;
@@ -59,6 +61,9 @@ export function BacklogPage() {
   const query = useBacklog(filters);
   const { data: statsData } = useStats();
   const resultsRef = useRef(null);
+  const { search } = useLocation();
+
+  useEffect(() => rememberBacklogSearch(search), [search]);
 
   if (everything.isLoading) {
     return (

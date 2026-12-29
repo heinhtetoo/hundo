@@ -6,6 +6,7 @@ const VARIANTS = {
   outline:
     'bg-transparent text-content border border-control ' +
     'hover:border-content-muted',
+  danger: 'bg-status-dropped text-brand-ink hover:opacity-90',
   ghost: 'bg-transparent text-content-muted hover:text-content',
 };
 

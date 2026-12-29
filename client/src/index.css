@@ -83,6 +83,25 @@
 }
 
 @layer utilities {
+  .ruled {
+    font-size: 19px;
+    line-height: 38px;
+    background-image: repeating-linear-gradient(
+      transparent 0 37px,
+      rgb(var(--control) / 0.5) 37px 38px
+    );
+    background-attachment: local;
+  }
+
+  .plain-number {
+    appearance: textfield;
+  }
+
+  .plain-number::-webkit-inner-spin-button,
+  .plain-number::-webkit-outer-spin-button {
+    appearance: none;
+  }
+
   .dot-grid {
     background-image: radial-gradient(
       circle,
@@ -114,4 +133,9 @@
   :root {
     --toast-bottom: 20px;
   }
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
 }

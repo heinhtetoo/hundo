@@ -42,7 +42,7 @@ export function useBacklogFilters() {
         }
         return next;
       },
-      { replace: true },
+      { replace: true, preventScrollReset: true },
     );
   }
 

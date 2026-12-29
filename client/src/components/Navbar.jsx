@@ -1,4 +1,5 @@
 import { Link, NavLink } from 'react-router-dom';
+import { confirmLeaving } from '../lib/leaveGuard.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { GameSearch } from './GameSearch.jsx';
 import Logo from './ui/Logo.jsx';
@@ -40,7 +41,7 @@ export default function Navbar() {
         <GameSearch />
         <button
           type="button"
-          onClick={logout}
+          onClick={() => confirmLeaving(logout)}
           className="h-11 shrink-0 font-medium text-content-muted transition-colors hover:text-content"
         >
           Sign out
