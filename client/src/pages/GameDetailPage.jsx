@@ -189,7 +189,7 @@ export default function GameDetailPage() {
           }}
         />
 
-        <div className="absolute bottom-0 inset-x-0 px-4 md:px-8 lg:px-20 pb-6">
+        <div className="page absolute bottom-0 inset-x-0 pb-6">
           <p className="text-[11px] tracking-wide text-content-subtle mb-3">
             <Link to="/backlog" className="hover:text-content-muted">
               Backlog
@@ -240,7 +240,7 @@ export default function GameDetailPage() {
         </div>
       </div>
 
-      <div className="px-4 md:px-8 lg:px-20 py-6 lg:py-8">
+      <div className="page py-6 lg:py-8">
         <div className="lg:hidden flex border-b border-edge-subtle mb-5">
           {TABS.map((t) => (
             <button
@@ -318,7 +318,7 @@ export default function GameDetailPage() {
           </div>
 
           <div className={tab === 'entry' ? '' : 'hidden lg:block'}>
-            <Card className="overflow-hidden lg:sticky lg:top-6">
+            <Card className="overflow-hidden lg:sticky lg:top-[94px]">
             <div
               className="hidden lg:flex items-center justify-between px-[22px] py-4 border-b border-edge-subtle"
               style={{

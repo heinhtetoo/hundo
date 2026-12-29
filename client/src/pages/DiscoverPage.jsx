@@ -101,7 +101,7 @@ export function DiscoverPage() {
   const hasFilters = genre || platform || year || sort !== 'rating' || order !== 'desc';
 
   return (
-    <div className="px-4 md:px-8 lg:px-20 py-6">
+    <div className="page py-6">
       <div className="flex items-baseline gap-3 mb-4">
         <h1 className="text-[30px] font-bold tracking-[-0.03em]">Discover</h1>
         <span className="text-sm text-content-faint">

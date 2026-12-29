@@ -64,7 +64,7 @@ export function ProfileLibrary({ entries = [], counts, total }) {
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           {filteredEntries.map((entry) => (
-            <GameCard key={entry.id} entry={entry} variant="library" />
+            <GameCard key={entry.id} entry={entry} />
           ))}
         </div>
       )}

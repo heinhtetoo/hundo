@@ -51,13 +51,13 @@ function stubBacklogFetch({
   );
 }
 
-function renderBacklog() {
+function renderBacklog(initialPath = '/backlog') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[initialPath]}>
         <BacklogPage />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -77,7 +77,7 @@ describe('BacklogPage', () => {
     renderBacklog();
 
     expect(
-      await screen.findByText("Your backlog can't be loaded right now."),
+      await screen.findByText("Your backlog didn't load"),
     ).toBeInTheDocument();
   });
 
@@ -91,7 +91,7 @@ describe('BacklogPage', () => {
     });
     expect(
       screen.queryByText(
-        'No games found. Search for a game in the navbar to add it.',
+        'Your pile starts here',
       ),
     ).not.toBeInTheDocument();
   });
@@ -113,7 +113,7 @@ describe('BacklogPage', () => {
           200,
           {
             entries: [
-              { id: 1, rawg_id: 10, title: 'Hades', status: 'playing' },
+              { id: 1, rawg_id: 10, title: 'Emberwake', status: 'playing' },
             ],
           },
         ],
@@ -121,7 +121,7 @@ describe('BacklogPage', () => {
 
       renderBacklog();
 
-      expect(await screen.findByText('Hades')).toBeInTheDocument();
+      expect(await screen.findByText('Emberwake')).toBeInTheDocument();
     },
   );
 
@@ -131,13 +131,13 @@ describe('BacklogPage', () => {
       let backlogResponse = [
         200,
         {
-          entries: [{ id: 1, rawg_id: 10, title: 'Hades', status: 'playing' }],
+          entries: [{ id: 1, rawg_id: 10, title: 'Emberwake', status: 'playing' }],
         },
       ];
       stubBacklogFetch({ backlog: () => backlogResponse });
       const queryClient = renderBacklog();
 
-      expect(await screen.findByText('Hades')).toBeInTheDocument();
+      expect(await screen.findByText('Emberwake')).toBeInTheDocument();
 
       backlogResponse = ERROR_502;
       await queryClient.invalidateQueries({ queryKey: ['backlog'] });
@@ -149,9 +149,9 @@ describe('BacklogPage', () => {
         ]);
         expect(state?.status).toBe('error');
       });
-      expect(screen.getByText('Hades')).toBeInTheDocument();
+      expect(screen.getByText('Emberwake')).toBeInTheDocument();
       expect(
-        screen.queryByText("Your backlog can't be loaded right now."),
+        screen.queryByText("Your backlog didn't load"),
       ).not.toBeInTheDocument();
     },
   );
@@ -168,25 +168,97 @@ describe('BacklogPage', () => {
               200,
               {
                 entries: [
-                  { id: 1, rawg_id: 10, title: 'Hades', status: 'playing' },
+                  { id: 1, rawg_id: 10, title: 'Emberwake', status: 'playing' },
                 ],
               },
             ];
           }
-          return [200, { entries: [] }];
+          return [
+            200,
+            {
+              entries: [
+                { id: 2, rawg_id: 11, title: 'Saltglass', status: 'wishlist' },
+              ],
+            },
+          ];
         },
       });
       renderBacklog();
 
-      await user.click(screen.getByRole('button', { name: /^Playing\(/ }));
-      expect(await screen.findByText('Hades')).toBeInTheDocument();
+      await user.click(await screen.findByRole('button', { name: /^Playing/ }));
+      expect(await screen.findByText('Emberwake')).toBeInTheDocument();
 
-      await user.click(screen.getByRole('button', { name: /^Completed\(/ }));
+      await user.click(screen.getByRole('button', { name: /^Completed/ }));
 
       expect(
-        await screen.findByText("Your backlog can't be loaded right now."),
+        await screen.findByText("Your backlog didn't load"),
       ).toBeInTheDocument();
-      expect(screen.queryByText('Hades')).not.toBeInTheDocument();
+      expect(screen.queryByText('Emberwake')).not.toBeInTheDocument();
     },
   );
+
+  it('invites a new player to add a first game', async () => {
+    stubBacklogFetch();
+
+    renderBacklog();
+
+    expect(await screen.findByText('Your pile starts here')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Add a game' })).toHaveAttribute(
+      'href',
+      '/discover',
+    );
+  });
+
+  it('loads the backlog again from the try again button', async () => {
+    const user = userEvent.setup();
+    let backlogResponse = ERROR_502;
+    stubBacklogFetch({ backlog: () => backlogResponse });
+    renderBacklog();
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+
+    backlogResponse = [
+      200,
+      { entries: [{ id: 1, rawg_id: 10, title: 'Emberwake', status: 'playing' }] },
+    ];
+    await user.click(retry);
+
+    expect(await screen.findByText('Emberwake')).toBeInTheDocument();
+  });
+
+  it('requests titles from A to Z when sorting by title', async () => {
+    const user = userEvent.setup();
+    stubBacklogFetch({
+      backlog: [
+        200,
+        { entries: [{ id: 1, rawg_id: 10, title: 'Emberwake', status: 'backlog' }] },
+      ],
+    });
+    renderBacklog();
+
+    await user.selectOptions(await screen.findByLabelText('Sort by'), 'title');
+
+    await waitFor(() => {
+      const urls = fetch.mock.calls.map(([url]) => String(url));
+      expect(urls.some((url) => url.includes('sort=title&order=asc'))).toBe(
+        true,
+      );
+    });
+  });
+
+  it('restores the filter, search and sort from the address', async () => {
+    stubBacklogFetch({
+      backlog: [
+        200,
+        { entries: [{ id: 1, rawg_id: 10, title: 'Emberwake', status: 'wishlist' }] },
+      ],
+    });
+
+    renderBacklog('/backlog?status=wishlist&search=had&sort=rating');
+
+    expect(
+      await screen.findByRole('button', { name: /^Wishlist/ }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Search your games')).toHaveValue('had');
+    expect(screen.getByLabelText('Sort by')).toHaveValue('rating');
+  });
 });

@@ -9,6 +9,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <App />
     <Toaster
       position="bottom-right"
+      containerStyle={{ bottom: 'var(--toast-bottom)' }}
       toastOptions={{
         style: {
           background: 'rgb(var(--card))',

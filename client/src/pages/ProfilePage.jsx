@@ -159,7 +159,7 @@ export function ProfilePage() {
         </div>
       </div>
 
-      <div className="hidden lg:block relative px-4 md:px-8 lg:px-20 py-8 border-b border-edge-subtle overflow-hidden">
+      <div className="hidden lg:block relative py-8 border-b border-edge-subtle overflow-hidden">
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
@@ -169,7 +169,7 @@ export function ProfilePage() {
         />
         <div className="absolute inset-0 dot-grid pointer-events-none" />
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center gap-8 md:gap-[52px]">
+        <div className="page relative z-10 flex flex-col md:flex-row md:items-center gap-8 md:gap-[52px]">
           <div
             className="w-[108px] h-[108px] rounded-full p-1 shrink-0 shadow-[0_0_36px_rgb(var(--completed)_/_0.2)]"
             style={{
@@ -235,7 +235,7 @@ export function ProfilePage() {
         </div>
       </div>
 
-      <div className="px-4 md:px-8 lg:px-20 py-6 flex gap-7">
+      <div className="page py-6 flex gap-7">
         <ProfileLibrary entries={entries} counts={counts} total={total} />
 
         <ProfileSidebar genres={genres} playing={playing} />
