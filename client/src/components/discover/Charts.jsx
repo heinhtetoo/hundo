@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { GameCover } from '../ui/GameCover.jsx';
+import { NotLoaded } from '../ui/NotLoaded.jsx';
 import { AddGame } from './AddGame.jsx';
-import { NotLoaded } from './DiscoverStates.jsx';
 
 const SHOWN = 5;
 

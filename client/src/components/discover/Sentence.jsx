@@ -1,6 +1,6 @@
 import { ORDERS, recentYears } from '../../lib/catalogue.js';
 import { Icon } from '../ui/Icon.jsx';
-import { NotLoaded } from './DiscoverStates.jsx';
+import { NotLoaded } from '../ui/NotLoaded.jsx';
 
 // A normal menu that looks like a word in a sentence: the words are drawn, and
 // the real select lies invisibly on top of them.

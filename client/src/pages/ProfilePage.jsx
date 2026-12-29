@@ -1,245 +1,156 @@
-import { useQuery } from '@tanstack/react-query';
-import { apiFetch } from '../lib/api.js';
+import { Link } from 'react-router-dom';
+import { AddGameButton } from '../components/backlog/BacklogStates.jsx';
+import { GameList } from '../components/profile/GameList.jsx';
+import { GameMarks } from '../components/profile/GameMarks.jsx';
+import { GenreBars } from '../components/profile/GenreBars.jsx';
+import { Letter } from '../components/profile/Letter.jsx';
+import Button from '../components/ui/Button.jsx';
+import { Icon } from '../components/ui/Icon.jsx';
+import { NotLoaded } from '../components/ui/NotLoaded.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { ProfileLibrary } from '../components/ProfileLibrary.jsx';
-import ProfileSidebar from '../components/ProfileSidebar.jsx';
+import { useStats } from '../hooks/useBacklog.js';
+import { useAllEntries } from '../hooks/useGame.js';
+import { describeProgress, formatHours } from '../lib/gameFacts.js';
 
-function useStats() {
-  return useQuery({
-    queryKey: ['stats'],
-    queryFn: async () => {
-      const res = await apiFetch('/api/v1/stats');
-      if (!res.ok) throw new Error('Failed to load stats');
-      return res.json();
-    },
+const GENRES_SHOWN = 4;
+const TOP_GAMES = 5;
+const BLOCK = 'rounded-[9px] bg-surface-card motion-safe:animate-pulse';
+
+function nameFrom(email = '') {
+  const handle = email.split('@')[0] || 'player';
+  return handle.charAt(0).toUpperCase() + handle.slice(1);
+}
+
+function monthOf(timestamp) {
+  if (!timestamp) return null;
+  return new Date(timestamp).toLocaleDateString('en-GB', {
+    month: 'long',
+    year: 'numeric',
   });
 }
 
-function useBacklog() {
-  return useQuery({
-    queryKey: ['backlog', { statuses: [], search: '', sort: 'created_at', order: 'desc' }],
-    queryFn: async () => {
-      const res = await apiFetch('/api/v1/backlog?sort=created_at&order=desc');
-      if (!res.ok) throw new Error('Failed to load backlog');
-      return res.json();
-    },
-  });
-}
-
-function tierLabel(rate) {
-  if (rate >= 75) return 'COMPLETIONIST+';
-  if (rate >= 40) return 'COMPLETIONIST';
-  return 'COLLECTOR';
-}
-
-function Tile({ children, accent }) {
+function LetterSkeleton() {
   return (
     <div
-      className={[
-        'px-3.5 py-1.5 rounded-full text-[13px] font-medium border',
-        accent
-          ? 'bg-surface-input border-edge text-content'
-          : 'bg-surface-input border-edge text-[rgb(var(--muted))]',
-      ].join(' ')}
+      role="status"
+      aria-label="Loading your numbers"
+      className="mb-[34px] space-y-4 md:mb-14"
     >
-      {children}
+      <div className={`${BLOCK} h-9`} />
+      <div className={`${BLOCK} h-9 w-11/12`} />
+      <div className={`${BLOCK} h-9 w-2/3`} />
+      <div className={`${BLOCK} h-9 w-10/12`} />
     </div>
   );
 }
 
-function Count({ value, label, color }) {
+function MarksSkeleton() {
   return (
-    <div className="text-center">
-      <div className={`text-[17px] font-bold leading-none ${color}`}>{value}</div>
-      <div className="text-[10px] text-content-subtle mt-0.5">{label}</div>
+    <div
+      role="status"
+      aria-label="Loading your games"
+      className={`${BLOCK} h-[300px]`}
+    />
+  );
+}
+
+function Failed({ what, queries }) {
+  return (
+    <NotLoaded
+      what={what}
+      onRetry={() => queries.forEach((query) => query.refetch())}
+      isRetrying={queries.some((query) => query.isFetching)}
+      className="mb-[30px] md:mb-11"
+    />
+  );
+}
+
+function Marks({ entries }) {
+  if (entries.data) return <GameMarks entries={entries.data} />;
+  if (entries.isLoading) return <MarksSkeleton />;
+  return <Failed what="Your games didn't load." queries={[entries]} />;
+}
+
+function Favourites({ stats, entries }) {
+  const topGames = stats.topGames ?? [];
+  // The list of recent games comes without hours, so take them from the entry.
+  const recent = (stats.recentlyCompleted ?? []).map((game) => ({
+    ...entries?.find((entry) => entry.rawg_id === game.rawg_id),
+    ...game,
+  }));
+  return (
+    <div className="mb-10 grid gap-[34px] empty:hidden md:grid-cols-2 md:gap-10 lg:gap-16">
+      <GameList
+        title={topGames.length < TOP_GAMES ? 'Your best rated' : 'Your top five'}
+        games={topGames}
+        describe={formatHours}
+        ranked
+      />
+      <GameList
+        title="Recently completed"
+        games={recent}
+        describe={describeProgress}
+      />
     </div>
+  );
+}
+
+function Details({ stats, entries }) {
+  const genres = (stats?.genreDistribution ?? []).slice(0, GENRES_SHOWN);
+  const columns = genres.length > 0 ? 'lg:grid-cols-[minmax(0,1fr)_400px]' : '';
+  return (
+    <>
+      <div
+        className={`mb-9 grid gap-[34px] md:mb-[46px] lg:gap-16 ${columns}`}
+      >
+        <Marks entries={entries} />
+        <GenreBars genres={genres} />
+      </div>
+      {stats && <Favourites stats={stats} entries={entries.data} />}
+      <Button as={Link} to="/backlog" variant="outline" className="h-[46px]">
+        See your backlog
+        <Icon name="right" size={17} />
+      </Button>
+    </>
   );
 }
 
 export function ProfilePage() {
   const { user } = useAuth();
+  const statsQuery = useStats();
+  const entries = useAllEntries();
+  const stats = statsQuery.data?.stats;
 
-  const { data: statsData, isLoading, isError: isStatsError } = useStats();
-  const { data: backlogData, isError: isBacklogError } = useBacklog();
-
-  if (isLoading) return <p className="px-8 py-6 text-content-muted">Loading…</p>;
-  if ((isStatsError && !statsData) || (isBacklogError && !backlogData)) {
-    return (
-      <p className="px-8 py-6 text-content-muted">
-        Your profile can't be loaded right now.
-      </p>
-    );
-  }
-  const stats = statsData?.stats;
-  if (!stats) return null;
-
-  const counts = stats.statusCounts ?? {};
-  const total = Object.values(counts).reduce((a, b) => a + b, 0);
-  const rate = stats.completionRate ?? 0;
-  const topGenre = stats.genreDistribution?.[0]?.genre ?? '—';
-  const genres = (stats.genreDistribution ?? []).slice(0, 4);
-  const entries = backlogData?.entries ?? [];
-  const playing = entries.filter((e) => e.status === 'playing');
-
-  const email = user?.email ?? '';
-  const handle = email.split('@')[0] || 'player';
-  const displayName = handle.charAt(0).toUpperCase() + handle.slice(1);
-  const initials = handle.slice(0, 2).toUpperCase();
-  const memberSince = user?.created_at
-    ? new Date(user.created_at).toLocaleDateString(undefined, {
-        month: 'long',
-        year: 'numeric',
-      })
-    : null;
+  const hasNoStats = statsQuery.isError && !stats;
+  const hasNothing = hasNoStats && entries.isError && !entries.data;
+  const isEmpty =
+    stats && Object.values(stats.statusCounts ?? {}).every((count) => !count);
 
   return (
-    <div>
-      <div className="lg:hidden relative px-4 py-5 border-b border-edge-subtle overflow-hidden">
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              'linear-gradient(180deg, rgb(var(--completed) / 0.06) 0%, transparent 100%)',
-          }}
+    <div className="page pb-10">
+      <h1 className="mb-2.5 mt-6 break-words text-[21px] leading-tight text-content-muted md:mb-3.5 md:mt-[46px] md:text-[27px]">
+        Hello, {nameFrom(user?.email)}.
+      </h1>
+      {hasNothing && (
+        <Failed
+          what="Your profile didn't load."
+          queries={[statsQuery, entries]}
         />
-        <div className="absolute inset-0 dot-grid pointer-events-none" />
-        <div className="relative z-10">
-          <div className="flex items-center gap-4 mb-4">
-            <div
-              className="w-[72px] h-[72px] rounded-full p-1 shrink-0 shadow-[0_0_24px_rgb(var(--completed)_/_0.18)]"
-              style={{
-                background: `conic-gradient(rgb(var(--completed)) ${rate}%, rgb(var(--raised)) 0)`,
-              }}
-            >
-              <div className="w-full h-full rounded-full bg-surface-raised flex items-center justify-center">
-                <span className="text-xl font-bold text-content">{initials}</span>
-              </div>
-            </div>
-            <div className="flex-1 min-w-0">
-              <h1 className="text-[22px] font-bold tracking-[-0.025em] truncate mb-1">
-                {displayName}
-              </h1>
-              <span className="inline-block text-[9px] font-semibold tracking-[0.05em] text-content bg-surface-input border border-[rgb(var(--completed)_/_0.26)] rounded-full px-2 py-0.5">
-                {tierLabel(rate)}
-              </span>
-            </div>
-            <div className="shrink-0 text-center">
-              <div className="relative w-[54px] h-[54px] mx-auto">
-                <div
-                  className="absolute inset-0 rounded-full"
-                  style={{
-                    background: `conic-gradient(rgb(var(--completed)) ${rate}%, rgb(var(--raised)) 0)`,
-                  }}
-                />
-                <div className="absolute inset-[6px] rounded-full bg-surface flex items-center justify-center">
-                  <span className="text-[13px] font-bold text-content leading-none">
-                    {Math.round(rate)}%
-                  </span>
-                </div>
-              </div>
-              <span className="block text-[9px] font-medium uppercase tracking-[0.1em] text-content-subtle mt-1">
-                complete
-              </span>
-            </div>
-          </div>
-          <div className="flex gap-1.5 overflow-x-auto scrollbar-none">
-            <span className="shrink-0 rounded-full bg-surface-input border border-edge px-[11px] py-[5px] text-[12px] font-medium text-[rgb(var(--muted))] whitespace-nowrap">
-              {total} games
-            </span>
-            <span className="shrink-0 rounded-full bg-surface-input border border-edge px-[11px] py-[5px] text-[12px] font-medium text-[rgb(var(--muted))] whitespace-nowrap">
-              {stats.totalHours}h
-            </span>
-            <span className="shrink-0 rounded-full bg-surface-input border border-edge px-[11px] py-[5px] text-[12px] font-medium text-content whitespace-nowrap">
-              ★ {stats.averageRating != null ? stats.averageRating : '—'}
-            </span>
-            <span className="shrink-0 rounded-full bg-surface-input border border-edge px-[11px] py-[5px] text-[12px] font-medium text-[rgb(var(--muted))] whitespace-nowrap">
-              {topGenre} fan
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div className="hidden lg:block relative py-8 border-b border-edge-subtle overflow-hidden">
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              'linear-gradient(180deg, rgb(var(--completed) / 0.065) 0%, transparent 100%)',
-          }}
+      )}
+      {hasNoStats && !hasNothing && (
+        <Failed what="Your numbers didn't load." queries={[statsQuery]} />
+      )}
+      {statsQuery.isLoading && <LetterSkeleton />}
+      {(stats || hasNoStats) && !hasNothing && (
+        <Letter
+          stats={stats}
+          entries={entries.data}
+          isLoadingEntries={entries.isLoading}
+          since={monthOf(user?.created_at)}
         />
-        <div className="absolute inset-0 dot-grid pointer-events-none" />
-
-        <div className="page relative z-10 flex flex-col md:flex-row md:items-center gap-8 md:gap-[52px]">
-          <div
-            className="w-[108px] h-[108px] rounded-full p-1 shrink-0 shadow-[0_0_36px_rgb(var(--completed)_/_0.2)]"
-            style={{
-              background: `conic-gradient(rgb(var(--completed)) ${rate}%, rgb(var(--line)) 0)`,
-            }}
-          >
-            <div className="w-full h-full rounded-full bg-surface-raised flex items-center justify-center">
-              <span className="text-[30px] font-bold text-content tracking-[-0.04em]">
-                {initials}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-3 mb-1.5">
-              <h1 className="text-[34px] font-bold tracking-[-0.03em]">
-                {displayName}
-              </h1>
-              <span className="text-[11px] font-semibold tracking-[0.05em] text-content bg-surface-input border border-[rgb(var(--completed)_/_0.28)] rounded-full px-2.5 py-1">
-                {tierLabel(rate)}
-              </span>
-            </div>
-            {memberSince && (
-              <p className="text-sm text-content-muted mb-4">
-                Member since {memberSince}
-              </p>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <Tile>{total} games</Tile>
-              <Tile>{stats.totalHours}h played</Tile>
-              <Tile accent>
-                ★ {stats.averageRating != null ? stats.averageRating : '—'} avg
-              </Tile>
-              <Tile>{topGenre} fan</Tile>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-center gap-4 shrink-0">
-            <div className="relative w-[122px] h-[122px]">
-              <div
-                className="absolute inset-0 rounded-full"
-                style={{
-                  background: `conic-gradient(rgb(var(--completed)) ${rate}%, rgb(var(--raised)) 0)`,
-                }}
-              />
-              <div className="absolute inset-[13px] rounded-full bg-surface flex flex-col items-center justify-center">
-                <span className="text-[26px] font-bold text-content leading-none">
-                  {Math.round(rate)}%
-                </span>
-                <span className="text-[9px] font-medium uppercase tracking-[0.1em] text-content-subtle mt-0.5">
-                  complete
-                </span>
-              </div>
-            </div>
-            <div className="flex items-center gap-3.5">
-              <Count value={counts.completed ?? 0} label="Done" color="text-status-completed" />
-              <div className="w-px h-6 bg-edge" />
-              <Count value={counts.playing ?? 0} label="Playing" color="text-status-playing" />
-              <div className="w-px h-6 bg-edge" />
-              <Count value={counts.backlog ?? 0} label="Backlog" color="text-content-muted" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="page py-6 flex gap-7">
-        <ProfileLibrary entries={entries} counts={counts} total={total} />
-
-        <ProfileSidebar genres={genres} playing={playing} />
-      </div>
+      )}
+      {isEmpty && <AddGameButton />}
+      {!isEmpty && !hasNothing && <Details stats={stats} entries={entries} />}
     </div>
   );
 }

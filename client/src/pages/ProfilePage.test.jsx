@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -19,6 +19,22 @@ const ERROR_502 = [
   { error: { message: 'Bad gateway', code: 'UPSTREAM_ERROR' } },
 ];
 
+const WREN = {
+  id: 1,
+  rawg_id: 10,
+  title: 'Wren',
+  status: 'completed',
+  rating: 9,
+  hours_played: '25.0',
+};
+const SALTGLASS = {
+  id: 2,
+  rawg_id: 20,
+  title: 'Saltglass',
+  status: 'completed',
+};
+const KO = { id: 3, rawg_id: 30, title: 'Ko', status: 'backlog' };
+
 const DEFAULT_STATS = {
   stats: {
     statusCounts: { completed: 1, backlog: 0, playing: 0 },
@@ -26,6 +42,15 @@ const DEFAULT_STATS = {
     totalHours: 25,
     averageRating: 9,
     genreDistribution: [{ genre: 'RPG', count: 1 }],
+  },
+};
+const NOTHING_YET = {
+  stats: {
+    statusCounts: { completed: 0, backlog: 0, playing: 0 },
+    completionRate: 0,
+    totalHours: 0,
+    averageRating: null,
+    genreDistribution: [],
   },
 };
 
@@ -78,156 +103,142 @@ describe('ProfilePage', () => {
     vi.unstubAllGlobals();
   });
 
-  it(
-    'renders a completed entry title in the library when queries succeed',
-    async () => {
-      stubProfileFetch({
-        backlog: [
-          200,
-          {
-            entries: [
-              { id: 1, rawg_id: 10, title: 'Celeste', status: 'completed' },
-            ],
-          },
-        ],
-      });
-
-      renderProfile();
-
-      expect(await screen.findByText('Celeste')).toBeInTheDocument();
-    },
-  );
-
-  it(
-    'hides backlog entries when the completed filter pill is clicked',
-    async () => {
-      const user = userEvent.setup();
-      stubProfileFetch({
-        stats: [
-          200,
-          {
-            stats: {
-              ...DEFAULT_STATS.stats,
-              statusCounts: { completed: 1, backlog: 1, playing: 0 },
-              completionRate: 50,
-            },
-          },
-        ],
-        backlog: [
-          200,
-          {
-            entries: [
-              { id: 1, rawg_id: 10, title: 'Celeste', status: 'completed' },
-              {
-                id: 2,
-                rawg_id: 20,
-                title: 'Hollow Knight',
-                status: 'backlog',
-              },
-            ],
-          },
-        ],
-      });
-
-      renderProfile();
-
-      expect(await screen.findByText('Hollow Knight')).toBeInTheDocument();
-      await user.click(
-        screen.getAllByRole('button', { name: 'completed (1)' })[0],
-      );
-
-      expect(screen.getByText('Celeste')).toBeInTheDocument();
-      expect(screen.queryByText('Hollow Knight')).not.toBeInTheDocument();
-    },
-  );
-
-  it('shows the error message when stats returns 502', async () => {
-    stubProfileFetch({ stats: ERROR_502 });
+  it('shows a mark that names a completed entry when queries succeed', async () => {
+    stubProfileFetch({ backlog: [200, { entries: [WREN] }] });
 
     renderProfile();
 
     expect(
-      await screen.findByText("Your profile can't be loaded right now."),
+      await screen.findByRole('link', { name: 'Wren, 9/10 · 25 h' }),
+    ).toHaveAttribute('href', '/games/10');
+  });
+
+  it('leads from each status to the backlog, without the empty ones', async () => {
+    stubProfileFetch({ backlog: [200, { entries: [WREN, SALTGLASS, KO] }] });
+
+    renderProfile();
+
+    expect(
+      await screen.findByRole('link', { name: 'Completed 2' }),
+    ).toHaveAttribute('href', '/backlog?status=completed');
+    expect(screen.getByRole('link', { name: 'Backlog 1' })).toHaveAttribute(
+      'href',
+      '/backlog?status=backlog',
+    );
+    expect(
+      screen.queryByRole('link', { name: /^Dropped/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('moves between the marks of a row with the arrow keys', async () => {
+    const user = userEvent.setup();
+    stubProfileFetch({ backlog: [200, { entries: [WREN, SALTGLASS, KO] }] });
+    renderProfile();
+    const row = await screen.findByRole('link', { name: 'Completed 2' });
+
+    row.focus();
+    await user.tab();
+    expect(document.activeElement).toHaveAccessibleName(/^Wren/);
+    await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).toHaveAccessibleName('Saltglass');
+    await user.keyboard('{ArrowRight}{Tab}');
+
+    expect(document.activeElement).toHaveAccessibleName('Backlog 1');
+  });
+
+  it('names the part that is missing when stats returns 502', async () => {
+    stubProfileFetch({
+      stats: ERROR_502,
+      backlog: [200, { entries: [WREN] }],
+    });
+
+    renderProfile();
+
+    expect(
+      await screen.findByText("Your numbers didn't load."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Wren/ })).toBeInTheDocument();
+  });
+
+  it('names the part that is missing when backlog returns 502', async () => {
+    stubProfileFetch({ backlog: ERROR_502 });
+
+    renderProfile();
+
+    expect(
+      await screen.findByText("Your games didn't load."),
+    ).toBeInTheDocument();
+    expect(screen.getByText('25 hours')).toBeInTheDocument();
+  });
+
+  it('loads everything from one try again button when both fail', async () => {
+    const user = userEvent.setup();
+    stubProfileFetch({ stats: ERROR_502, backlog: ERROR_502 });
+    renderProfile();
+    const note = await screen.findByText("Your profile didn't load.");
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+
+    stubProfileFetch({ backlog: [200, { entries: [WREN] }] });
+    await user.click(within(note).getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('25 hours')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('link', { name: /^Wren/ }),
     ).toBeInTheDocument();
   });
 
-  it(
-    'shows the error message when stats returns 200 and backlog returns 502',
-    async () => {
-      stubProfileFetch({ backlog: ERROR_502 });
+  it('welcomes a new account and offers to add a game', async () => {
+    stubProfileFetch({ stats: [200, NOTHING_YET] });
 
-      renderProfile();
+    renderProfile();
 
-      expect(
-        await screen.findByText("Your profile can't be loaded right now."),
-      ).toBeInTheDocument();
-    },
-  );
+    expect(
+      await screen.findByRole('link', { name: 'Add a game' }),
+    ).toHaveAttribute('href', '/discover');
+    expect(screen.getByText(/pile is still empty/)).toBeInTheDocument();
+    expect(screen.queryByText('See your backlog')).not.toBeInTheDocument();
+  });
 
-  it(
-    'keeps loaded library entries on screen when a stats refetch returns 502',
-    async () => {
-      let statsResponse = [200, DEFAULT_STATS];
-      stubProfileFetch({
-        stats: () => statsResponse,
-        backlog: [
-          200,
-          {
-            entries: [
-              { id: 1, rawg_id: 10, title: 'Celeste', status: 'completed' },
-            ],
-          },
-        ],
-      });
-      const queryClient = renderProfile();
+  it('keeps loaded entries on screen when a stats refetch returns 502', async () => {
+    let statsResponse = [200, DEFAULT_STATS];
+    stubProfileFetch({
+      stats: () => statsResponse,
+      backlog: [200, { entries: [WREN] }],
+    });
+    const queryClient = renderProfile();
+    expect(
+      await screen.findByRole('link', { name: /^Wren/ }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('25 hours')).toBeInTheDocument();
 
-      expect(await screen.findByText('Celeste')).toBeInTheDocument();
+    statsResponse = ERROR_502;
+    await queryClient.invalidateQueries({ queryKey: ['stats'] });
 
-      statsResponse = ERROR_502;
-      await queryClient.invalidateQueries({ queryKey: ['stats'] });
+    await waitFor(() => {
+      expect(queryClient.getQueryState(['stats'])?.status).toBe('error');
+    });
+    expect(screen.getByRole('link', { name: /^Wren/ })).toBeInTheDocument();
+    expect(screen.getByText('25 hours')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 
-      await waitFor(() => {
-        expect(queryClient.getQueryState(['stats'])?.status).toBe('error');
-      });
-      expect(screen.getByText('Celeste')).toBeInTheDocument();
-      expect(
-        screen.queryByText("Your profile can't be loaded right now."),
-      ).not.toBeInTheDocument();
-    },
-  );
+  it('keeps loaded entries on screen when a backlog refetch returns 502', async () => {
+    let backlogResponse = [200, { entries: [WREN] }];
+    stubProfileFetch({ backlog: () => backlogResponse });
+    const queryClient = renderProfile();
+    expect(
+      await screen.findByRole('link', { name: /^Wren/ }),
+    ).toBeInTheDocument();
 
-  it(
-    'keeps loaded library entries on screen when a backlog refetch returns 502',
-    async () => {
-      let backlogResponse = [
-        200,
-        {
-          entries: [
-            { id: 1, rawg_id: 10, title: 'Celeste', status: 'completed' },
-          ],
-        },
-      ];
-      stubProfileFetch({
-        backlog: () => backlogResponse,
-      });
-      const queryClient = renderProfile();
+    backlogResponse = ERROR_502;
+    await queryClient.invalidateQueries({ queryKey: ['backlog'] });
 
-      expect(await screen.findByText('Celeste')).toBeInTheDocument();
-
-      backlogResponse = ERROR_502;
-      await queryClient.invalidateQueries({ queryKey: ['backlog'] });
-
-      await waitFor(() => {
-        const state = queryClient.getQueryState([
-          'backlog',
-          { statuses: [], search: '', sort: 'created_at', order: 'desc' },
-        ]);
-        expect(state?.status).toBe('error');
-      });
-      expect(screen.getByText('Celeste')).toBeInTheDocument();
-      expect(
-        screen.queryByText("Your profile can't be loaded right now."),
-      ).not.toBeInTheDocument();
-    },
-  );
+    await waitFor(() => {
+      expect(queryClient.getQueryState(['backlog', 'all'])?.status).toBe(
+        'error',
+      );
+    });
+    expect(screen.getByRole('link', { name: /^Wren/ })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });
