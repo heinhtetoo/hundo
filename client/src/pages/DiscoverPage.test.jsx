@@ -1,87 +1,18 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import toast from 'react-hot-toast';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppLayout } from '../components/AppLayout.jsx';
-import toast, { Toaster } from 'react-hot-toast';
 import { AuthProvider } from '../context/AuthContext.jsx';
+import {
+  ERROR_502,
+  makeClient,
+  renderDiscover,
+  stubDiscoverFetch,
+} from '../test/discoverPage.jsx';
 import { DiscoverPage } from './DiscoverPage.jsx';
-
-const ERROR_502 = [
-  502,
-  { error: { message: 'Bad gateway', code: 'UPSTREAM_ERROR' } },
-];
-
-// jsdom has no matchMedia, which the messages ask about reduced motion.
-window.matchMedia = () => ({ matches: false });
-
-function jsonResponse([status, body]) {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-  };
-}
-
-function makeClient() {
-  return new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-}
-
-function stubDiscoverFetch({
-  browse = [200, { results: [], hasNext: false }],
-  genres = [200, { genres: [{ id: 1, name: 'Action', slug: 'action' }] }],
-  platforms = [200, { platforms: [{ id: 4, name: 'PC' }] }],
-  charts = [200, { rows: [] }],
-  backlog = [200, { entries: [] }],
-} = {}) {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (input, options) => {
-      const url = String(input);
-      if (url.includes('/api/v1/auth/me')) {
-        return jsonResponse([
-          200,
-          { user: { id: 1, email: 'player@example.com' } },
-        ]);
-      }
-      if (url.includes('/api/v1/games/genres')) {
-        return jsonResponse(genres);
-      }
-      if (url.includes('/api/v1/games/platforms')) {
-        return jsonResponse(platforms);
-      }
-      if (url.includes('/api/v1/games/discover')) {
-        return jsonResponse(charts);
-      }
-      if (url.includes('/api/v1/backlog')) {
-        return jsonResponse(
-          typeof backlog === 'function' ? backlog(url, options) : backlog,
-        );
-      }
-      if (url.includes('/api/v1/games/browse')) {
-        return jsonResponse(
-          typeof browse === 'function' ? browse(url) : browse,
-        );
-      }
-      throw new Error(`Unexpected fetch: ${url}`);
-    }),
-  );
-}
-
-function renderDiscover(queryClient = makeClient(), address = '/discover') {
-  render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[address]}>
-        <DiscoverPage />
-        <Toaster />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-  return queryClient;
-}
 
 describe('DiscoverPage', () => {
   beforeEach(() => {
@@ -286,110 +217,5 @@ describe('DiscoverPage', () => {
     await waitFor(() =>
       expect(within(select).getAllByRole('option')).toHaveLength(2),
     );
-  });
-
-  it('asks for names from A to Z in that order', async () => {
-    const user = userEvent.setup();
-    stubDiscoverFetch();
-    renderDiscover();
-
-    await user.selectOptions(await screen.findByLabelText('Order'), 'A to Z');
-
-    await waitFor(() => {
-      const urls = fetch.mock.calls.map(([url]) => String(url));
-      expect(urls.some((url) => url.includes('sort=name&order=asc'))).toBe(
-        true,
-      );
-    });
-  });
-
-  it('restores what you asked for from the address', async () => {
-    stubDiscoverFetch();
-
-    renderDiscover(makeClient(), '/discover?genre=action&platform=4&order=oldest');
-
-    await waitFor(() =>
-      expect(screen.getByLabelText('Genre')).toHaveDisplayValue('Action'),
-    );
-    expect(screen.getByLabelText('Platform')).toHaveDisplayValue('PC');
-    expect(screen.getByLabelText('Order')).toHaveDisplayValue('oldest first');
-  });
-
-  it('shows your status on games you have, not an add button', async () => {
-    stubDiscoverFetch({
-      browse: [200, { results: [{ id: 1, name: 'Wren' }], hasNext: false }],
-      backlog: [
-        200,
-        { entries: [{ id: 9, rawg_id: 1, status: 'completed' }] },
-      ],
-    });
-
-    renderDiscover();
-
-    expect(await screen.findByText('Completed')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /^Add Wren/ }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('offers no add button while your games are unknown', async () => {
-    stubDiscoverFetch({
-      browse: [200, { results: [{ id: 1, name: 'Wren' }], hasNext: false }],
-      backlog: ERROR_502,
-    });
-
-    renderDiscover();
-
-    expect(await screen.findByText('Wren')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /^Add/ }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('adds a game with one click and takes it back with Undo', async () => {
-    const user = userEvent.setup();
-    const deleted = [];
-    let entries = [];
-    stubDiscoverFetch({
-      browse: [200, { results: [{ id: 1, name: 'Wren' }], hasNext: false }],
-      backlog: (url, options) => {
-        if (options?.method === 'POST') {
-          entries = [{ id: 9, rawg_id: 1, status: 'backlog' }];
-          return [201, { entry: entries[0] }];
-        }
-        if (options?.method === 'DELETE') {
-          deleted.push(url);
-          entries = [];
-          return [200, {}];
-        }
-        return [200, { entries }];
-      },
-    });
-    renderDiscover();
-
-    await user.click(
-      await screen.findByRole('button', { name: 'Add Wren to your backlog' }),
-    );
-    expect(await screen.findByText('Backlog')).toBeInTheDocument();
-    await user.click(await screen.findByRole('button', { name: 'Undo' }));
-
-    expect(
-      await screen.findByRole('button', { name: 'Add Wren to your backlog' }),
-    ).toBeInTheDocument();
-    expect(deleted).toEqual([expect.stringMatching(/\/backlog\/9$/)]);
-  });
-
-  it('keeps the rest of the page when the charts fail', async () => {
-    stubDiscoverFetch({
-      charts: ERROR_502,
-      browse: [200, { results: [{ id: 1, name: 'Wren' }], hasNext: false }],
-    });
-
-    renderDiscover();
-
-    expect(
-      await screen.findByText("The charts didn’t load."),
-    ).toBeInTheDocument();
-    expect(await screen.findByText('Wren')).toBeInTheDocument();
   });
 });

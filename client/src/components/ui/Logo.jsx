@@ -12,7 +12,7 @@ const ICON = {
   stop: 'M183.54 200.04a34.58 34.58 0 1 1 69.17 0a34.58 34.58 0 1 1 -69.17 0z',
 };
 
-export default function Logo({ variant = 'word', className = '' }) {
+export function Logo({ variant = 'word', className = '' }) {
   const art = variant === 'icon' ? ICON : WORD;
   return (
     <svg

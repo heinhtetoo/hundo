@@ -4,7 +4,7 @@ import { START_PAGE } from './CrashPage.jsx';
 import { ErrorBoundary } from './ErrorBoundary.jsx';
 import { SiteCredit } from './SiteCredit.jsx';
 import { SlowStart } from './SlowStart.jsx';
-import Logo from './ui/Logo.jsx';
+import { Logo } from './ui/Logo.jsx';
 
 const TEXT_LINK =
   'flex h-11 items-center font-medium text-content-muted ' +

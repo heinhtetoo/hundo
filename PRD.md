@@ -63,7 +63,7 @@ Hundo is a multi-user, full-stack web application that gives each player a priva
 
 ### Profile
 
-26. As a logged-in user, I want to see my backlog broken down by status as a completion ring plus per-status counts on my profile, so that I can see at a glance how much of my collection I have completed versus left to play.
+26. As a logged-in user, I want to see my backlog broken down by status, with a count and a mark for each game, on my profile, so that I can see at a glance how much of my collection I have completed versus left to play.
 27. As a logged-in user, I want my most-played genres reflected in my profile stats, so that I can understand my genre preferences.
 28. As a logged-in user, I want to see my completion rate over active games (completed, playing, and dropped — excluding wishlist and backlog) as a single stat, so that I can track my progress through games I have actually engaged with.
 29. As a logged-in user, I want to see my total hours played across all backlog entries, so that I know how much time I have invested in gaming.
@@ -73,7 +73,7 @@ Hundo is a multi-user, full-stack web application that gives each player a priva
 32b. As a logged-in user, I want to see my longest game by hours played, so that I can identify where I have spent the most time.
 32c. As a logged-in user, I want to see my most-played genre, so that I understand my genre preferences at a glance.
 32d. As a logged-in user, I want to see a list of my recently completed games, so that I can remember what I just finished.
-32e. As a logged-in user, I want a profile page showing my avatar, a library-completion ring, member-since, headline stats (games, hours, average rating, top genre), and a filterable grid of my library, so that I have a personal home summarising my collection and progress.
+32e. As a logged-in user, I want a profile page that sums up my collection in a few sentences (games, hours, average rating, member-since) with one mark per game, each status leading to that part of my backlog, so that I have a personal home summarising my collection and progress.
 
 ### General UX
 
@@ -150,19 +150,19 @@ Two supporting tables back the newer features:
 ### Frontend Stack
 
 - **Build tool**: Vite
-- **Styling**: Tailwind CSS — configured with a custom design system (Space Grotesk type, an oklch semantic-token palette, and a reusable primitive library); see Frontend Design System below
+- **Styling**: Tailwind CSS — configured with a custom design system (Young Serif and Figtree type, the Lamplight palette as semantic tokens, and a reusable primitive library); see Frontend Design System below
 - **Server state**: TanStack Query (React Query) — handles caching, loading/error states, cache invalidation after mutations, and infinite-query pagination for the Discover grid's "Load more" button
 - **Forms**: React Hook Form with Zod resolvers via `@hookform/resolvers` — Zod schemas are shared with the backend
-- **Routing**: React Router v6
+- **Routing**: React Router v6, with its data router, so a page can ask before unsaved changes are lost
 - **Notifications**: react-hot-toast — toast confirmations for add, save, and delete actions
-- **Rating widget**: custom `RatingBar` component — a 10-segment interactive 1–10 selector (replacing the earlier star-rating widget)
+- **Rating widget**: custom `RatingBar` component — a row of ten dots, an interactive 1–10 selector
 
 ### Frontend Design System
 
-- A single dark, completionist-themed design system. Typography is Space Grotesk; colour is defined as semantic oklch tokens in the Tailwind theme (layered `surface`/`edge` neutrals, an amber `brand`, an indigo `accent`, `content` text steps, and `status`/`metacritic` accents) rather than ad-hoc utility colours.
-- A reusable primitive library in `client/src/components/ui/`: `Button`, `Input`, `Field`, `Card`, `Badge` (tag/status/metacritic/completion variants), `CompletionRing` (the conic-gradient "100%" motif reused across screens), and `RatingBar` (10-segment 1–10 selector).
-- Two layout shells via nested routes: `PublicLayout` (minimal nav) wraps the landing and auth screens; `AppLayout` (top navigation bar plus a bottom tab bar on small screens) wraps the protected screens. Navigation is Backlog / Discover / Profile.
-- The interface is responsive: the Backlog sidebar collapses to a filter pill row, split-panel auth drops to a single column, heroes and grids reflow, and a bottom tab bar replaces the top nav links below the `md` breakpoint.
+- A single dark design system, calm rather than completionist. Titles are set in Young Serif, everything else in Figtree. Colour is defined as semantic tokens in the Tailwind theme (`surface`/`edge` neutrals, one yellow `brand` accent, `content` text steps, and `status` colours) rather than ad-hoc utility colours. Each status has a colour and a shape of its own.
+- A reusable primitive library in `client/src/components/ui/`, including `Button`, `StatusMark` (a status as a shape), `GameCover`, `Modal`, `Note`, `CompletionRing`, `RatingBar` (ten dots) and `RingPage` (the ring that the sign-in and error pages share).
+- Layout shells via nested routes: `PublicLayout` (minimal nav) wraps the landing and auth screens; `AppLayout` (top navigation bar plus a bottom tab bar on small screens) wraps the protected screens. `AnyLayout` picks between them for addresses that don't exist. Navigation is Backlog / Discover / Profile.
+- The interface is responsive: grids reflow, the entry form opens in a sheet on small screens, and a bottom tab bar replaces the top nav links below the `md` breakpoint.
 
 ### Error Handling
 

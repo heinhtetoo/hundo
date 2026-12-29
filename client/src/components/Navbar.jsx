@@ -2,7 +2,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { confirmLeaving } from '../lib/leaveGuard.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { GameSearch } from './GameSearch.jsx';
-import Logo from './ui/Logo.jsx';
+import { Logo } from './ui/Logo.jsx';
 
 const LINKS = [
   { to: '/backlog', label: 'Backlog' },

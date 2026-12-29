@@ -110,11 +110,17 @@ Two consequences agents and the orchestrator must know:
   integration.
 - Migrations run from the Docker entrypoint on container start.
 
-Design system: dark completionist theme, Space Grotesk, oklch semantic tokens,
-primitives in `client/src/components/ui/` (`Button`, `Input`, `Field`, `Card`,
-`Badge`, `CompletionRing`, `RatingBar`). Two layout shells via nested routes
-(`PublicLayout`, `AppLayout`). New UI composes these primitives — agents do not
-introduce new one-off colour values or a second styling approach.
+Design system: dark only, the **Lamplight** palette (warm charcoal, five greys and
+one yellow accent, set as `--*` variables in `client/src/index.css` and named in
+`client/tailwind.config.js`). Young Serif for titles of 20 px and up, Figtree for
+everything else, both served from `client/public/fonts/`. The accent is only for the
+logo's stop, main buttons and the current selection. A status is always a colour
+**and** a shape (`StatusMark`). Primitives live in `client/src/components/ui/`
+(`Button`, `Icon`, `Logo`, `StatusMark`, `GameCover`, `Modal`, `Message`, `Note`,
+`NotLoaded`, `CompletionRing`, `RatingBar`, `PileRing`, `RingPage`). Layout shells via
+nested routes: `PublicLayout`, `AppLayout`, and `AnyLayout` for addresses that don't
+exist. New UI composes these primitives — agents do not introduce new one-off colour
+values or a second styling approach.
 
 ## 3. Deviations from `STACK.md` (legacy patterns)
 
@@ -250,7 +256,6 @@ npm --prefix client run build
   `code-style.md`, currently unenforced). Grandfathered files, as of 2026-08-18 —
   a ticket that touches one splits it:
   - `server/test/auth.test.js` — 425
-  - `client/src/pages/GameDetailPage.jsx` — 357
   - `server/src/routes/auth.js` — 325
   - `server/test/games.test.js` — 330
 - **Existing agent context files**: the repo already carries `code-style.md` and

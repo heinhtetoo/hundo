@@ -1,4 +1,4 @@
-import Logo from './ui/Logo.jsx';
+import { Logo } from './ui/Logo.jsx';
 
 // Only the logo, for moments when it isn't known who is there.
 export function PlainBar() {

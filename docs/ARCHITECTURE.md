@@ -74,7 +74,7 @@ push to main
   ├─ Vercel rebuilds the website, by itself
   │
   └─ GitHub Actions:
-       1. runs the tests (110 backend, 17 frontend)
+       1. runs the tests (159 backend, 180 frontend)
        2. builds the backend into a container image
        3. uploads it to GitHub's private image store
        4. joins the Tailscale network as a temporary member
