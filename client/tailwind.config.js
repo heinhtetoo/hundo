@@ -4,6 +4,7 @@ export default {
     './index.html',
     './src/**/*.{js,jsx}',
     '!./src/**/*.test.{js,jsx}',
+    '!./src/test/**',
   ],
   theme: {
     extend: {
