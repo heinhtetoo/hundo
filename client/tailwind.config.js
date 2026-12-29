@@ -45,30 +45,6 @@ export default {
           wishlist: 'rgb(var(--wishlist) / <alpha-value>)',
         },
       },
-      keyframes: {
-        floatA: {
-          '0%, 100%': { transform: 'translateY(0px) rotate(-7deg)' },
-          '50%': { transform: 'translateY(-16px) rotate(-7deg)' },
-        },
-        floatB: {
-          '0%, 100%': { transform: 'translateY(6px) rotate(3deg)' },
-          '50%': { transform: 'translateY(-10px) rotate(3deg)' },
-        },
-        floatC: {
-          '0%, 100%': { transform: 'translateY(10px) rotate(11deg)' },
-          '50%': { transform: 'translateY(-10px) rotate(11deg)' },
-        },
-        glowPulse: {
-          '0%, 100%': { opacity: '0.55' },
-          '50%': { opacity: '1' },
-        },
-      },
-      animation: {
-        floatA: 'floatA 5.2s ease-in-out infinite',
-        floatB: 'floatB 6.8s ease-in-out infinite',
-        floatC: 'floatC 7.6s ease-in-out infinite',
-        glowPulse: 'glowPulse 4s ease-in-out infinite',
-      },
     },
   },
   plugins: [],

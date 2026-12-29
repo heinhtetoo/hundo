@@ -1,10 +1,15 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function ProtectedRoute({ children }) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, hasSignedOut } = useAuth();
+  const location = useLocation();
 
   if (isLoading) return null;
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) {
+    // After signing out on purpose, the next person starts at the backlog.
+    const state = hasSignedOut ? null : { from: location };
+    return <Navigate to="/login" replace state={state} />;
+  }
   return children;
 }

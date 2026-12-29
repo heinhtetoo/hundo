@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiFetch } from '../lib/api.js';
+import { postAuth } from '../lib/authApi.js';
 import { rememberSignedIn, wasSignedIn } from '../lib/sessionHint.js';
 
 const AuthContext = createContext(null);
@@ -10,6 +11,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [wasSignedInBefore] = useState(wasSignedIn);
+  const [hasSignedOut, setHasSignedOut] = useState(false);
   const queryClient = useQueryClient();
   const userRef = useRef(null);
 
@@ -43,68 +45,37 @@ export function AuthProvider({ children }) {
   }, [queryClient]);
 
   async function login(email, password) {
-    const res = await apiFetch('/api/v1/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      const err = new Error(data.error?.message ?? 'Login failed');
-      err.code = data.error?.code;
-      throw err;
-    }
+    const data = await postAuth('login', { email, password });
+    setHasSignedOut(false);
     setUser(data.user);
     return data.user;
   }
 
   async function register(email, password) {
-    const res = await apiFetch('/api/v1/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error?.message ?? 'Registration failed');
-    }
+    const data = await postAuth('register', { email, password });
     return data._verifyToken ?? null;
   }
 
   async function resendVerification(email) {
-    const res = await apiFetch('/api/v1/auth/resend-verification', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
-    });
-    const data = await res.json();
+    const data = await postAuth('resend-verification', { email });
     return data._verifyToken ?? null;
   }
 
+  async function verifyEmail(token) {
+    await postAuth('verify-email', { token });
+  }
+
   async function requestPasswordReset(email) {
-    await apiFetch('/api/v1/auth/forgot-password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
-    });
+    await postAuth('forgot-password', { email });
   }
 
   async function resetPassword(token, password) {
-    const res = await apiFetch('/api/v1/auth/reset-password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, password }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      const err = new Error(data.error?.message ?? 'Reset failed');
-      err.code = data.error?.code;
-      throw err;
-    }
+    await postAuth('reset-password', { token, password });
   }
 
   async function logout() {
     await apiFetch('/api/v1/auth/logout', { method: 'POST' });
+    setHasSignedOut(true);
     setUser(null);
     queryClient.clear();
   }
@@ -116,10 +87,12 @@ export function AuthProvider({ children }) {
         isLoading,
         isAuthenticated: !!user,
         isProbablySignedIn: !!user || (isLoading && wasSignedInBefore),
+        hasSignedOut,
         login,
         register,
         logout,
         resendVerification,
+        verifyEmail,
         requestPasswordReset,
         resetPassword,
       }}

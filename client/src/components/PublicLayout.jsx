@@ -45,12 +45,14 @@ function PublicBar({ pathname }) {
   );
 }
 
+const GUEST_PAGES = ['/', '/login', '/register'];
+
 export default function PublicLayout() {
   const { pathname } = useLocation();
   const { isProbablySignedIn } = useAuth();
 
   // Signed-in people pass through here on their way to the backlog.
-  if (pathname === '/' && isProbablySignedIn) return <Outlet />;
+  if (isProbablySignedIn && GUEST_PAGES.includes(pathname)) return <Outlet />;
 
   return (
     <div className="flex min-h-screen flex-col">
