@@ -84,8 +84,10 @@ jobs:
     name: Deploy
     needs: [test, test-client]
     # Built natively on ARM: under QEMU on an x64 runner, `npm ci` crashed the
-    # emulator and the build step hung instead of failing (#61).
+    # emulator and the build step hung instead of failing (#61). The time
+    # limit ends any other hang; a normal Deploy takes under two minutes.
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
 
     steps:
