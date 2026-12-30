@@ -27,10 +27,10 @@ because dotenv never overrides a variable already set in the environment.
 A passing run prints two Vitest summaries, server then client, and exits 0:
 
 ```text
- Test Files  5 passed (5)
-      Tests  116 passed (116)
- Test Files  2 passed (2)
-      Tests  17 passed (17)
+ Test Files  N passed (N)
+      Tests  N passed (N)
+ Test Files  N passed (N)
+      Tests  N passed (N)
 ```
 
 ## How a change lands
@@ -47,8 +47,10 @@ A passing run prints two Vitest summaries, server then client, and exits 0:
    A PR never deploys.
 3. Once merged, the change sits on `dev`. `main` only ever advances by
    fast-forward from `dev`: no direct commits, no PRs, no hotfixes.
-4. A push to `main` runs the same two test jobs, then deploys the backend
-   once both pass. Vercel also deploys the frontend from `main`.
+4. A push to `main` that changes more than docs (`*.md`, `docs/`) runs the
+   same two test jobs, then deploys the backend once both pass. A push that
+   changes only docs starts no run. Vercel also deploys the frontend from
+   `main`.
 
 See `PROJECT.md` §2 for the full branch rules.
 
