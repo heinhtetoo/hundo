@@ -73,8 +73,9 @@ push to main
   │
   ├─ Vercel rebuilds the website, by itself
   │
-  └─ GitHub Actions:
-       1. runs the tests (159 backend, 180 frontend)
+  └─ GitHub Actions (a push that changes only docs, *.md or docs/,
+     starts no run):
+       1. runs the tests
        2. builds the backend into a container image
        3. uploads it to GitHub's private image store
        4. joins the Tailscale network as a temporary member
@@ -100,9 +101,14 @@ again. Images are tagged both `:latest` and `:<sha>`.
 
 ## Where the secrets are
 
-One file: `/etc/hundo/.env` on the box, readable only by root. It holds the
-database passwords, the two keys that sign login tokens, the RAWG key and the
-Resend key.
+Almost all of it is in one file: `/etc/hundo/.env` on the box, readable only
+by root. It holds the database passwords, the two keys that sign login tokens,
+the RAWG key, the Resend key and `ORIGIN_SECRET`.
+
+`ORIGIN_SECRET` is also set in Vercel's project settings, and the two must
+match, so changing it means changing both. If they differ, sign-in still works,
+but the auth rate limit stops telling visitors apart by Vercel's `x-real-ip`
+and falls back to `req.ip`.
 
 Until Phase 20 that file sat in a home directory readable by every account on
 the box, including `styr`, which runs code autonomously. The database and
@@ -132,7 +138,7 @@ browser, so the API key never reaches anyone's device.
 | `scripts/setup-deploy-host.sh` | Installs them; idempotent, `--check` runs preconditions only |
 | `server/entrypoint.sh` | Runs migrations, then starts the API |
 | `server/migrations/` | One baseline file describing the whole schema |
-| `client/vercel.json` | The rewrite that keeps cookies same-origin |
+| `client/vercel.json` | A route that forwards `/api` to the backend, which keeps cookies same-origin, and adds the `x-origin-secret` header |
 
 On the box: `/etc/hundo/` holds the config, `/usr/local/bin/deploy-hundo` is the
 only thing CI can run.

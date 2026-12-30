@@ -48,7 +48,8 @@ server/   Express API — JSON only, all routes under /api/v1/, raw SQL on
 **Branch model.** `dev` is the **integration branch**: every ticket branch is cut
 from it, every PR targets it, and it is what `git worktree add` starts from.
 `main` is the repository default and the deploy branch — Vercel and the OCI
-Actions workflow both fire on push to it.
+Actions workflow both fire on push to it, except that a push changing only
+`*.md` / `docs/` does not start the Actions workflow.
 
 `main` advances **only** by fast-forward from `dev`:
 
@@ -100,7 +101,9 @@ Two consequences agents and the orchestrator must know:
   `/usr/local/bin/deploy-hundo`, installed by `scripts/setup-deploy-host.sh`.
   Applied **by hand, never by CI** — the compose file controls volume mounts,
   so a pipeline able to rewrite it could mount the host filesystem.
-- **CI/CD**: GitHub Actions on push to `main` — Vitest suite, then deploy over
+- **CI/CD**: GitHub Actions on push to `main` (not a push that changes only
+  `*.md` / `docs/`) — Vitest suite, then deploy. A PR into `dev` runs the
+  tests but never deploys. Deploy runs over
   **OpenSSH on port 7422** (tailnet-only) as the CI-only `hundo-deploy` account.
   Port 22 on the tailnet is Tailscale SSH, which authenticates by tailnet
   identity and ignores `OCI_SSH_KEY`, so it cannot serve a tagged CI runner.
@@ -135,7 +138,7 @@ explicitly scopes a migration.
 | 3   | Drizzle ORM                          | Raw SQL via node-postgres                                                                                                                             | Keep for now; candidate migration after TS lands                                                            |
 | 4   | DB-backed sessions                   | JWT access+refresh in httpOnly cookies, `password_changed_at` revocation, single-flight refresh wrapper                                               | **Keep.** Do not extend the JWT machinery; any new auth surface argues for sessions at the plan gate        |
 | 5   | pnpm                                 | **npm** (three separate `package-lock.json` files; `--prefix` scripts, not real workspaces)                                                           | Migrate early — cheap, unlocks phantom-dep protection, collapses three lockfiles into one                   |
-| 6   | Component tests exist                | None (PRD scoped them out); `client` has **no test script at all**                                                                                    | **Done** — harness landed in ticket #8 (Vitest + RTL, `client` test script)                                 |
+| 6   | Component tests exist                | Vitest + RTL in `client`, since #8                                                                                                                    | **Done** — harness landed in ticket #8 (Vitest + RTL, `client` test script)                                 |
 | 7   | Playwright smoke pack                | None (ad-hoc runs only)                                                                                                                               | Add after the component harness                                                                             |
 | 8   | Neon for Vercel-hosted apps          | Self-hosted Postgres on the box                                                                                                                       | **Keep.** Hundo's _app_ is box-hosted; the pairing law is satisfied                                         |
 | 9   | Named exports, no default exports    | **Server: named** (`module.exports = { … }`). **Client: default exports, 33 files.** No barrel files anywhere                                         | Enforce on **changed files only**; no repo-wide sweep. Client conversion rides along with the TS migration  |
@@ -229,7 +232,9 @@ npm --prefix client run build
   ignores dotfiles, so `ignorePattern` must **not** be passed — it replaces that
   default rather than extending it, which would feed `migrations/.gitkeep` back in.
 - `NODE_ENV=test` no-ops rate limiting and email sending. RAWG is stubbed with fake
-  data — no network calls, no quota burn, no flakiness.
+  data — no network calls, no quota burn, no flakiness. The exception is
+  `server/test/auth-rate-limit.test.js`, which sets `NODE_ENV` to `production`
+  with `vi.stubEnv` to test the limit.
 - `setupFiles` truncates `backlog_entries`, `games`, `users`, `auth_tokens`, and
   `game_collections` after each test; `fileParallelism: false`.
 - Never point the suite at a database holding real data.
@@ -319,8 +324,12 @@ critical paths — confirm at the harness ticket's plan gate:
   top-tier model for Plan and Judge, full gates regardless of ticket class, never
   the cheap/mechanical lane.
 - **Secrets**: `RAWG_API_KEY`, `RESEND_API_KEY`, `JWT_*` secrets, and the production
-  `DATABASE_URL` live in `/etc/hundo/.env` (`root:root 0600`) on the host and in
-  GitHub Actions secrets only. Agents get `.env.example` and local/test services.
+  `DATABASE_URL` live in `/etc/hundo/.env` (`root:root 0600`) on the host only,
+  not in GitHub Actions secrets. GitHub Actions secrets hold only what `ci.yml`
+  uses to deploy: `TS_OAUTH_*` and `OCI_*`. `ORIGIN_SECRET` has its own two
+  places, Vercel project settings and `/etc/hundo/.env`; it is not a GitHub
+  Actions secret.
+  Agents get `.env.example` and local/test services.
   No exceptions, no deviations.
 - **`DEMO_MODE`** returns verification tokens in API responses so recruiters can
   self-verify. It is a showcase affordance with a real weakness (a registrant can
