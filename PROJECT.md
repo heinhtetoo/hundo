@@ -236,7 +236,9 @@ npm --prefix client run build
   `server/test/auth-rate-limit.test.js`, which sets `NODE_ENV` to `production`
   with `vi.stubEnv` to test the limit.
 - `setupFiles` truncates `backlog_entries`, `games`, `users`, `auth_tokens`, and
-  `game_collections` after each test; `fileParallelism: false`.
+  `game_collections` after each test, and also before the first test of each
+  file, so rows left by an interrupted run cannot fail the next one;
+  `fileParallelism: false`.
 - Never point the suite at a database holding real data.
 
 - Node: pinned only by `server/Dockerfile` (`node:20-alpine`). Assume **Node 20**.
