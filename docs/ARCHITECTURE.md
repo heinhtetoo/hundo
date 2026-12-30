@@ -73,7 +73,8 @@ push to main
   │
   ├─ Vercel rebuilds the website, by itself
   │
-  └─ GitHub Actions:
+  └─ GitHub Actions (a push that changes only docs, *.md or docs/,
+     starts no run):
        1. runs the tests
        2. builds the backend into a container image
        3. uploads it to GitHub's private image store

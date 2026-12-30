@@ -324,9 +324,11 @@ critical paths — confirm at the harness ticket's plan gate:
   top-tier model for Plan and Judge, full gates regardless of ticket class, never
   the cheap/mechanical lane.
 - **Secrets**: `RAWG_API_KEY`, `RESEND_API_KEY`, `JWT_*` secrets, and the production
-  `DATABASE_URL` live in `/etc/hundo/.env` (`root:root 0600`) on the host and in
-  GitHub Actions secrets only. `ORIGIN_SECRET` has its own two places, Vercel
-  project settings and `/etc/hundo/.env`; it is not a GitHub Actions secret.
+  `DATABASE_URL` live in `/etc/hundo/.env` (`root:root 0600`) on the host only,
+  not in GitHub Actions secrets. GitHub Actions secrets hold only what `ci.yml`
+  uses to deploy: `TS_OAUTH_*` and `OCI_*`. `ORIGIN_SECRET` has its own two
+  places, Vercel project settings and `/etc/hundo/.env`; it is not a GitHub
+  Actions secret.
   Agents get `.env.example` and local/test services.
   No exceptions, no deviations.
 - **`DEMO_MODE`** returns verification tokens in API responses so recruiters can
