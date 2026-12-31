@@ -14,8 +14,9 @@ npm test
 The server suite's `globalSetup` resolves `DATABASE_URL` (falling back to
 `postgresql://postgres:password@localhost:5432/hundo_test`), refuses anything
 whose database name does not look like a test database, creates that database
-if it is missing, and applies migrations — all before the first test file
-loads.
+if it is missing, takes a lock on it, and applies migrations — all before the
+first test file loads. A second run on the same database waits for the first
+to end, for up to 5 minutes, and then stops with a message.
 
 **Do not run `npm --prefix server run migrate:up` to prepare the test
 database.** The `node-pg-migrate` v8 CLI loads `server/.env` itself, and that
