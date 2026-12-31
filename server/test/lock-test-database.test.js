@@ -68,7 +68,7 @@ async function countLockSessions(key) {
 }
 
 async function waitForSessionCount(key, expected) {
-  for (let attempt = 0; attempt < 50; attempt += 1) {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
     if ((await countLockSessions(key)) === expected) {
       return expected;
     }
@@ -117,20 +117,23 @@ describe('lockTestDatabase', () => {
     expect(logSpy).not.toHaveBeenCalledWith(WAITING_MESSAGE);
   });
 
-  it('prints the waiting message while another run holds the lock', async () => {
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-    await startHolder(TEST_LOCK_KEY);
+  it(
+    'prints the waiting message while another run holds the lock',
+    async () => {
+      const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+      await startHolder(TEST_LOCK_KEY);
 
-    const pending = lockTestDatabase(databaseUrl, { lockKey: TEST_LOCK_KEY });
-    await sleep(300);
-    await stopHolder();
-    releaseLock = await pending;
+      const pending = lockTestDatabase(databaseUrl, { lockKey: TEST_LOCK_KEY });
+      await sleep(300);
+      await stopHolder();
+      releaseLock = await pending;
 
-    expect(WAITING_MESSAGE).toBe(
-      'Another test run is using this database: waiting for it.',
-    );
-    expect(logSpy).toHaveBeenCalledWith(WAITING_MESSAGE);
-  });
+      expect(WAITING_MESSAGE).toBe(
+        'Another test run is using this database: waiting for it.',
+      );
+      expect(logSpy).toHaveBeenCalledWith(WAITING_MESSAGE);
+    },
+  );
 
   it('stays pending while another run holds the lock', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -158,20 +161,23 @@ describe('lockTestDatabase', () => {
     expect(await tryLock(probeClient, TEST_LOCK_KEY)).toBe(false);
   });
 
-  it('refuses after the longest wait while another run holds the lock', async () => {
-    vi.spyOn(console, 'log').mockImplementation(() => {});
-    await startHolder(TEST_LOCK_KEY);
+  it(
+    'refuses after the longest wait while another run holds the lock',
+    async () => {
+      vi.spyOn(console, 'log').mockImplementation(() => {});
+      await startHolder(TEST_LOCK_KEY);
 
-    await expect(
-      lockTestDatabase(databaseUrl, {
-        lockKey: TEST_LOCK_KEY,
-        waitMilliseconds: 1000,
-      }),
-    ).rejects.toThrow(
-      'Another test run is still using this database after 1 seconds. ' +
-        'Stop it, then run the tests again.',
-    );
-  });
+      await expect(
+        lockTestDatabase(databaseUrl, {
+          lockKey: TEST_LOCK_KEY,
+          waitMilliseconds: 1000,
+        }),
+      ).rejects.toThrow(
+        'Another test run is still using this database after 1 seconds. ' +
+          'Stop it, then run the tests again.',
+      );
+    },
+  );
 
   it('leaves no connection of its own after a timeout refusal', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});

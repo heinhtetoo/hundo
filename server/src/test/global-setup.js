@@ -19,7 +19,7 @@ module.exports = async () => {
   try {
     await migrateTestDatabase(databaseUrl);
   } catch (error) {
-    await releaseLock();
+    await releaseLock().catch(() => {});
     throw error;
   }
 
