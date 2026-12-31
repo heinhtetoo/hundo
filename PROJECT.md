@@ -212,10 +212,17 @@ npm --prefix client run build
 - **The suite prepares its own database.** `globalSetup`
   (`server/src/test/global-setup.js`) runs once per `vitest` invocation, in the
   **main** process, in this order: resolve `DATABASE_URL` → test-database guard →
-  create the database if absent → `node-pg-migrate` `up` with
+  create the database if absent → take a Postgres advisory lock
+  (`server/src/test/lock-test-database.js`) → `node-pg-migrate` `up` with
   `migrationsTable: 'pgmigrations'`. It never migrates down and never drops
   anything. The guard runs before anything opens a socket, so the harness can
   never create or alter tables in `hundo` (#15).
+- **Two runs never share the database at once (#66).** The lock lives on its
+  own `pg` `Client` and is held until the run ends; Postgres frees it when the
+  connection closes, so a killed run leaves nothing behind. A second run prints
+  `Another test run is using this database: waiting for it.` and waits up to 5
+  minutes, then fails. `test:watch` holds the lock for as long as it is open,
+  so a second run beside an open watcher fails after 5 minutes.
 - Consequences worth knowing: the role needs **`CREATEDB`** the first time on a
   host (never again, since the database is not dropped); `globalSetup` runs once
   per invocation, so under `--watch` a migration added mid-session is not picked
