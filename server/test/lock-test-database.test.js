@@ -1,6 +1,7 @@
 const { Client } = require('pg');
 const {
   lockTestDatabase,
+  DEFAULT_LOCK_KEY,
   WAITING_MESSAGE,
 } = require('../src/test/lock-test-database');
 const { resolveDatabaseUrl } = require('../src/test/resolve-database-url');
@@ -94,6 +95,10 @@ afterEach(async () => {
 });
 
 describe('lockTestDatabase', () => {
+  it('holds the run lock while the suite runs', async () => {
+    expect(await tryLock(probeClient, DEFAULT_LOCK_KEY)).toBe(false);
+  });
+
   it('takes a free lock and keeps it for the caller', async () => {
     releaseLock = await lockTestDatabase(databaseUrl, {
       lockKey: TEST_LOCK_KEY,
