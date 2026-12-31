@@ -1,5 +1,5 @@
 const request = require('supertest');
-const { app } = require('../src/app');
+const { testServer } = require('../src/test/test-server');
 
 const GAME_PAYLOAD = {
   rawgId: 3498,
@@ -22,7 +22,7 @@ const GAME_PAYLOAD_2 = {
 };
 
 async function createAgent(email = 'backlog@example.com') {
-  const agent = request.agent(app);
+  const agent = request.agent(testServer);
   const password = 'password123';
   const regRes = await agent.post('/api/v1/auth/register').send({ email, password });
   await agent.post('/api/v1/auth/verify-email').send({ token: regRes.body._verifyToken });
@@ -39,7 +39,8 @@ describe('Backlog API', () => {
 
   describe('POST /api/v1/backlog', () => {
     it('returns 401 when not authenticated', async () => {
-      const res = await request(app).post('/api/v1/backlog').send(GAME_PAYLOAD);
+      const res = await request(testServer)
+        .post('/api/v1/backlog').send(GAME_PAYLOAD);
 
       expect(res.status).toBe(401);
     });
@@ -73,7 +74,7 @@ describe('Backlog API', () => {
 
   describe('GET /api/v1/backlog', () => {
     it('returns 401 when not authenticated', async () => {
-      const res = await request(app).get('/api/v1/backlog');
+      const res = await request(testServer).get('/api/v1/backlog');
 
       expect(res.status).toBe(401);
     });
@@ -194,7 +195,7 @@ describe('Backlog API', () => {
     });
 
     it('returns 401 when not authenticated', async () => {
-      const res = await request(app)
+      const res = await request(testServer)
         .put(`/api/v1/backlog/${entryId}`)
         .send({ status: 'playing' });
 
@@ -249,7 +250,8 @@ describe('Backlog API', () => {
     });
 
     it('returns 401 when not authenticated', async () => {
-      const res = await request(app).delete(`/api/v1/backlog/${entryId}`);
+      const res = await request(testServer)
+        .delete(`/api/v1/backlog/${entryId}`);
 
       expect(res.status).toBe(401);
     });

@@ -1,5 +1,5 @@
 const request = require('supertest');
-const { app } = require('../src/app');
+const { testServer } = require('../src/test/test-server');
 
 const TEST_USER = { email: 'gamer@example.com', password: 'password123' };
 
@@ -50,7 +50,7 @@ describe('Games API', () => {
 
   beforeEach(async () => {
     vi.stubGlobal('fetch', vi.fn());
-    agent = request.agent(app);
+    agent = request.agent(testServer);
     const regRes = await agent.post('/api/v1/auth/register').send(TEST_USER);
     await agent.post('/api/v1/auth/verify-email').send({ token: regRes.body._verifyToken });
     await agent.post('/api/v1/auth/login').send(TEST_USER);
@@ -62,7 +62,7 @@ describe('Games API', () => {
 
   describe('GET /api/v1/games/search', () => {
     it('returns 401 when not authenticated', async () => {
-      const res = await request(app).get('/api/v1/games/search?q=zelda');
+      const res = await request(testServer).get('/api/v1/games/search?q=zelda');
 
       expect(res.status).toBe(401);
     });
@@ -110,7 +110,7 @@ describe('Games API', () => {
 
   describe('GET /api/v1/games/:rawgId', () => {
     it('returns 401 when not authenticated', async () => {
-      const res = await request(app).get('/api/v1/games/3498');
+      const res = await request(testServer).get('/api/v1/games/3498');
 
       expect(res.status).toBe(401);
     });
@@ -157,7 +157,8 @@ describe('Games API', () => {
 
   describe('GET /api/v1/games/:rawgId/screenshots', () => {
     it('returns 401 when not authenticated', async () => {
-      const res = await request(app).get('/api/v1/games/3498/screenshots');
+      const res = await request(testServer)
+        .get('/api/v1/games/3498/screenshots');
 
       expect(res.status).toBe(401);
     });
@@ -187,7 +188,7 @@ describe('Games API', () => {
     const RAWG_LIST = { results: [RAWG_GAME], next: null };
 
     it('returns 401 when not authenticated', async () => {
-      const res = await request(app).get('/api/v1/games/discover');
+      const res = await request(testServer).get('/api/v1/games/discover');
 
       expect(res.status).toBe(401);
     });
@@ -240,7 +241,7 @@ describe('Games API', () => {
 
   describe('GET /api/v1/games/browse', () => {
     it('returns 401 when not authenticated', async () => {
-      const res = await request(app).get('/api/v1/games/browse');
+      const res = await request(testServer).get('/api/v1/games/browse');
 
       expect(res.status).toBe(401);
     });
@@ -296,7 +297,7 @@ describe('Games API', () => {
 
   describe('GET /api/v1/games/genres', () => {
     it('returns 401 when not authenticated', async () => {
-      const res = await request(app).get('/api/v1/games/genres');
+      const res = await request(testServer).get('/api/v1/games/genres');
 
       expect(res.status).toBe(401);
     });
@@ -313,7 +314,7 @@ describe('Games API', () => {
 
   describe('GET /api/v1/games/platforms', () => {
     it('returns 401 when not authenticated', async () => {
-      const res = await request(app).get('/api/v1/games/platforms');
+      const res = await request(testServer).get('/api/v1/games/platforms');
 
       expect(res.status).toBe(401);
     });

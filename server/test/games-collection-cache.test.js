@@ -1,5 +1,5 @@
 const request = require('supertest');
-const { app } = require('../src/app');
+const { testServer } = require('../src/test/test-server');
 const { pool } = require('../src/db');
 
 const TEST_USER = { email: 'cache@example.com', password: 'password123' };
@@ -49,7 +49,7 @@ describe('Games collection cache (/genres and /platforms)', () => {
 
   beforeEach(async () => {
     vi.stubGlobal('fetch', vi.fn());
-    agent = request.agent(app);
+    agent = request.agent(testServer);
     const regRes = await agent.post('/api/v1/auth/register').send(TEST_USER);
     await agent.post('/api/v1/auth/verify-email').send({ token: regRes.body._verifyToken });
     await agent.post('/api/v1/auth/login').send(TEST_USER);
