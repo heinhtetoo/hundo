@@ -1,5 +1,5 @@
 const request = require('supertest');
-const { app } = require('../src/app');
+const { testServer } = require('../src/test/test-server');
 
 const TEST_USER = { email: 'timeout@example.com', password: 'password123' };
 
@@ -27,7 +27,7 @@ describe('RAWG request timeouts', () => {
 
   beforeEach(async () => {
     vi.stubGlobal('fetch', vi.fn());
-    agent = request.agent(app);
+    agent = request.agent(testServer);
     const regRes = await agent.post('/api/v1/auth/register').send(TEST_USER);
     await agent
       .post('/api/v1/auth/verify-email')

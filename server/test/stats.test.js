@@ -1,5 +1,5 @@
 const request = require('supertest');
-const { app } = require('../src/app');
+const { testServer } = require('../src/test/test-server');
 
 const GAMES = [
   {
@@ -33,7 +33,7 @@ describe('Stats API', () => {
   let agent;
 
   beforeEach(async () => {
-    agent = request.agent(app);
+    agent = request.agent(testServer);
     const email = 'stats@example.com';
     const password = 'password123';
     const regRes = await agent.post('/api/v1/auth/register').send({ email, password });
@@ -42,7 +42,7 @@ describe('Stats API', () => {
   });
 
   it('returns 401 when not authenticated', async () => {
-    const res = await request(app).get('/api/v1/stats');
+    const res = await request(testServer).get('/api/v1/stats');
 
     expect(res.status).toBe(401);
   });
@@ -142,7 +142,7 @@ describe('Stats API', () => {
     });
 
     it('only returns stats for the authenticated user', async () => {
-      const otherAgent = request.agent(app);
+      const otherAgent = request.agent(testServer);
       const otherCreds = { email: 'other@example.com', password: 'password123' };
       const regRes = await otherAgent.post('/api/v1/auth/register').send(otherCreds);
       await otherAgent.post('/api/v1/auth/verify-email').send({ token: regRes.body._verifyToken });

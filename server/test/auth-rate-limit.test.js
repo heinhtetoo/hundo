@@ -1,12 +1,12 @@
 const request = require('supertest');
-const { app } = require('../src/app');
+const { testServer } = require('../src/test/test-server');
 
 const LOGIN_URL = '/api/v1/auth/login';
 const REGISTER_URL = '/api/v1/auth/register';
 const LIMIT = 10;
 
 function postInvalidLogin(headers) {
-  return request(app).post(LOGIN_URL).set(headers).send({});
+  return request(testServer).post(LOGIN_URL).set(headers).send({});
 }
 
 async function sendInvalidLogins(count, headers) {
@@ -76,7 +76,8 @@ describe('auth rate limiter keyed on the forwarded address', () => {
       const headers = { 'X-Forwarded-For': '203.0.113.7' };
       await sendInvalidLogins(LIMIT, headers);
 
-      const res = await request(app).post(REGISTER_URL).set(headers).send({});
+      const res = await request(testServer)
+        .post(REGISTER_URL).set(headers).send({});
 
       expect(res.status).toBe(400);
     });
