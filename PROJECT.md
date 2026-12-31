@@ -290,6 +290,10 @@ Backbone is already in place and is the pattern to follow: **Vitest + Supertest
 against a real Postgres test database**, no mocking of internal modules, TDD
 (red → green → refactor), tests asserting HTTP-observable behaviour — status codes,
 response bodies, database side effects — never internal implementation details.
+Tests call `request(testServer)` (from `server/src/test/test-server.js`),
+never `request(app)`: supertest's per-request `listen(0)` binds every address,
+and macOS can then send the request to another program that holds that port on
+`127.0.0.1`; `testServer` is one server per file, bound to `127.0.0.1` only.
 
 A test that passes for the wrong reason is worse than no test. Cosmetic and
 assertion-free tests are Judge-bounceable.
